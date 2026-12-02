@@ -17,6 +17,7 @@ import pytz
 import requests
 
 from .errors import VendorError, VendorNotConfiguredError
+from .failures import keeping_secret_out, without_secret
 from .utils import (
     MAX_UNTRUSTED_CHARS,
     data_lag_note,
@@ -197,9 +198,17 @@ def _request(path: str, params: dict) -> dict:
     router logs without a traceback and degrades from — left to
     ``raise_for_status()`` / a bare ``.json()`` the same events reached its
     generic lane as a bug (#142). Every other status keeps its handling.
+
+    The key travels in the query, which ``requests`` quotes in every error it
+    raises about the request, so the request, the status check and the 400's
+    reason each leave without it (#449).
     """
-    api_params = {**params, "api_key": get_api_key(), "file_type": "json"}
-    response = requests.get(f"{FRED_API_BASE}/{path}", params=api_params, timeout=REQUEST_TIMEOUT)
+    api_key = get_api_key()
+    api_params = {**params, "api_key": api_key, "file_type": "json"}
+    with keeping_secret_out(api_key):
+        response = requests.get(
+            f"{FRED_API_BASE}/{path}", params=api_params, timeout=REQUEST_TIMEOUT
+        )
     # FRED returns 400 with a JSON {"error_message": ...} for unknown series IDs
     # or malformed params; turn that into a clear, actionable error. The
     # reason is FRED's text, flattened (uncapped) where it enters the message
@@ -212,8 +221,12 @@ def _request(path: str, params: dict) -> dict:
         except ValueError:
             body = None
         message = (body.get("error_message") if isinstance(body, dict) else None) or response.text
-        raise FredRequestError(f"FRED request failed: {sanitize_untrusted(message)}")
-    raise_for_http_status(response, "FRED")
+        # str(): the reason is whatever JSON value FRED or a gateway put
+        # there, and the sanitizer below has always taken it as text.
+        reason = sanitize_untrusted(without_secret(str(message), api_key))
+        raise FredRequestError(f"FRED request failed: {reason}")
+    with keeping_secret_out(api_key):
+        raise_for_http_status(response, "FRED")
     return json_body_or_outage(response, "FRED")
 
 

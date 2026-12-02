@@ -656,9 +656,12 @@ Breaking changes within the 0.x line are called out explicitly.
   `tradingagents/dataflows/failures.py`): the error is the one that was
   raised, with its class, its status and its traceback, so the router's
   verdict and the sentinel's words are unchanged, and the rest of the URL —
-  path, series, dates — is still in the log. Its request, its response's
-  URL and its cause and context are dropped, since each still holds the URL
-  and a traceback prints the last two. Alpha Vantage's data is served as it
+  path, series, dates — is still in the log. Its request and all of its
+  response but the status are dropped, since both hold the URL. The errors
+  chained beneath it are kept, each with the key taken out of what it says:
+  a traceback prints them, and `contrib/uniswap_v3`'s judge tells a failure
+  that may pass from a permanent one by the urllib3 error under a
+  `requests` one. Alpha Vantage's data is served as it
   came: only a notice quoted in an error loses the key, because a short key
   (the public `demo`) is a word a headline can contain. A test declares
   every `dataflows` module that reads a credential from the environment and
@@ -667,7 +670,10 @@ Breaking changes within the 0.x line are called out explicitly.
   status outside the block. A log written
   before this change may still hold a key:
   `journalctl | grep -E "api_?key=" | grep -vc "\[redacted\]"` counts the
-  lines that do. Not covered: with the root logger at DEBUG, urllib3 logs
+  lines that do, in the journal as it stands; it cannot see a copy of the
+  log taken earlier. If the count is not zero, or simply to be sure, issue
+  a new key: both vendors' are free. Not covered: with the root logger at
+  DEBUG, urllib3 logs
   the request line of every request, query included, whether or not it
   fails. No entry point here sets DEBUG (each sets INFO or WARNING), so
   this needs someone to turn it on by hand; do not, on a machine whose log

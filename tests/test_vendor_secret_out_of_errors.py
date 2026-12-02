@@ -20,6 +20,7 @@ from pathlib import Path
 
 import pytest
 import requests
+from urllib3.exceptions import ProtocolError
 
 import tradingagents.dataflows.alpha_vantage_common as av
 from tradingagents.dataflows import failures, fred, interface
@@ -43,18 +44,18 @@ def _prepared(url, params):
 
 
 def _unreachable(url, params=None, **kwargs):
-    """``requests.get`` when nothing answers: the message quotes the path and
-    query, and the error is raised while handling the one beneath it, which
-    quotes them too — as the library's adapter does."""
+    """``requests.get`` when nothing answers, in the shape the library's adapter
+    gives it: the error's one argument is the error beneath it (urllib3's, here
+    an ``OSError``), raised while handling that one, and what both say quotes
+    the path and query."""
     prepared = _prepared(url, params)
     try:
-        raise OSError(f"Max retries exceeded with url: {prepared.path_url}")
+        raise OSError(
+            "HTTPSConnectionPool(host='vendor.example', port=443): Max retries exceeded "
+            f"with url: {prepared.path_url} (Caused by NewConnectionError('refused'))"
+        )
     except OSError as beneath:
-        raise requests.ConnectionError(
-            f"HTTPSConnectionPool(host='vendor.example', port=443): {beneath} "
-            "(Caused by NewConnectionError('refused'))",
-            request=prepared,
-        ) from beneath
+        raise requests.ConnectionError(beneath, request=prepared) from beneath
 
 
 def _answering(status, body="", reason="Refused"):
@@ -80,16 +81,14 @@ def _rendered(exc):
     return "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
 
 
-def _leaving(raiser, *, as_class=None):
-    """The error ``raiser`` raises inside the block, as it leaves: clean, and unchained."""
+def _leaving(raiser, *, as_class):
+    """The error ``raiser`` raises inside the block, as it leaves: of ``as_class``,
+    and with the key in nothing a traceback prints for it, its chain included."""
     with pytest.raises(requests.RequestException) as ctx, keeping_secret_out(KEY):
         raiser()
     left = ctx.value
+    assert type(left) is as_class
     assert KEY not in _rendered(left)
-    assert left.__cause__ is None
-    assert left.__context__ is None or left.__suppress_context__
-    if as_class is not None:
-        assert type(left) is as_class
     return left
 
 
@@ -111,16 +110,42 @@ class TestKeepingSecretOut:
         original = raw.value
         assert KEY in str(original) and KEY in str(original.__cause__)  # the premise
 
+        beneath = original.__cause__
         left = _leaving(_raising(original), as_class=requests.ConnectionError)
         # The same error, so its traceback is the one it was raised with.
         assert left is original
-        assert str(left) == (
+        said = (
             "HTTPSConnectionPool(host='vendor.example', port=443): Max retries exceeded "
             f"with url: /fred/series?api_key={REDACTED} (Caused by NewConnectionError('refused'))"
         )
-        # Nothing that still holds the URL rides along.
-        assert left.request is None and left.response is None and left.__context__ is None
+        assert str(left) == said
+        # It holds nothing that still has the URL ...
+        assert left.request is None and left.response is None
+        # ... and the error beneath it is still there, saying its part clean.
+        assert left.__cause__ is beneath and str(beneath) == said
         assert is_unreached(left) is True
+
+    def test_the_errors_beneath_stay_for_a_reader_that_judges_by_them(self):
+        # ``contrib/uniswap_v3``'s ``_may_pass`` tells a failure that may pass
+        # from a permanent one by class, down the chain: a broken transfer is
+        # known by the urllib3 ProtocolError beneath requests' own error, whose
+        # class says nothing. Dropping the chain would turn it permanent.
+        beneath = ProtocolError(f"Connection broken reading /q?apikey={KEY}")
+        broken = requests.exceptions.ChunkedEncodingError(beneath)
+        broken.__cause__ = beneath
+        left = _leaving(_raising(broken), as_class=requests.exceptions.ChunkedEncodingError)
+        assert left.__cause__ is beneath
+        assert str(beneath) == f"Connection broken reading /q?apikey={REDACTED}"
+
+    def test_a_chain_that_cannot_be_cleaned_is_dropped(self):
+        class _OwnWords(Exception):
+            def __str__(self):
+                return f"refused at ?k={KEY}"
+
+        refused = requests.ConnectionError("refused")
+        refused.__cause__ = refused.__context__ = _OwnWords()
+        left = _leaving(_raising(refused), as_class=requests.ConnectionError)
+        assert left.__cause__ is None and left.__context__ is None
 
     @pytest.mark.parametrize("status", [401, 403, 404, 429])
     def test_an_http_error_keeps_its_status_and_its_verdict(self, status):
@@ -165,8 +190,13 @@ class TestKeepingSecretOut:
             def __str__(self):
                 return f"refused at {self.where}"
 
-        left = _leaving(_raising(_OwnWords(f"?k={KEY}")), as_class=requests.RequestException)
+        refused = _OwnWords(f"?k={KEY}")
+        refused.response = _answering(404)("https://vendor.example/q", {"k": KEY})
+        left = _leaving(_raising(refused), as_class=requests.RequestException)
         assert str(left) == f"refused at ?k={REDACTED}"
+        assert left.__cause__ is None and left.__suppress_context__
+        # Its status goes with it, so it is still read as the vendor's answer.
+        assert http_status(left) == 404 and is_unreached(left) is False
 
     def test_what_is_not_a_requests_error_passes_untouched(self):
         boom = RuntimeError(f"a bug that happens to mention {KEY}")
@@ -259,6 +289,24 @@ def _ask_alpha_vantage(monkeypatch, fake_get, key=KEY):
     monkeypatch.setattr(av, "get_api_key", lambda: key)
     monkeypatch.setattr(av.requests, "get", fake_get)
     return av._make_api_request("TIME_SERIES_DAILY", {"symbol": "IBM"})
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("fake_get", [_unreachable, _answering(403)], ids=["unreachable", "403"])
+def test_a_failed_alpha_vantage_request_logs_without_the_key(monkeypatch, caplog, fake_get):
+    # Through the router and the stock getter, whichever of them logs it or
+    # lets it out: nothing printed or raised on the way carries the key.
+    caplog.set_level(logging.DEBUG)
+    monkeypatch.setattr(av, "get_api_key", lambda: KEY)
+    monkeypatch.setattr(av.requests, "get", fake_get)
+    set_config({"data_vendors": {"core_stock_apis": "alpha_vantage"}})
+    try:
+        said = str(interface.route_to_vendor("get_stock_data", "IBM", "2026-05-01", "2026-06-01"))
+    except Exception as raised:  # noqa: BLE001 - whatever leaves is what is read
+        said = _rendered(raised)
+    assert KEY not in said
+    assert KEY not in caplog.text
+    assert f"apikey={REDACTED}" in caplog.text
 
 
 @pytest.mark.unit

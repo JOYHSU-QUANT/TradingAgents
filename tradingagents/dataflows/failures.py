@@ -261,14 +261,18 @@ def keeping_secret_out(secret: str) -> Iterator[None]:
     ``raise_for_status()`` builds, and whatever records the error records the
     key (#449). The error is the one that was raised, changed in place — its
     class and its traceback are what they were — so that it says its message
-    without the key and holds nothing that still has the URL: no request, no
-    cause or context (a traceback prints those too), and for a response only
-    the status, which is where :func:`http_status` reads it. Any other error
-    passes untouched.
+    without the key and holds nothing that still has the URL: no request, and
+    for a response only the status, which is where :func:`http_status` reads
+    it. The errors chained beneath it stay, each saying its own message
+    without the key: a traceback prints them, and a reader may judge the
+    failure by one of them (the Uniswap judge's ``_may_pass`` knows a spent
+    retry by the urllib3 error under it). Any other error passes untouched.
 
-    One whose words are not its ``args`` cannot be changed this way; it
-    leaves as a plain ``RequestException`` saying the same text, the original
-    suppressed as its context. None of ``requests``' own is such a class.
+    An error whose words are not its ``args`` cannot be changed this way. One
+    in the chain takes the chain with it; the one raised leaves as a plain
+    ``RequestException`` saying the same text and carrying the same status,
+    the original suppressed as its context. None of ``requests``' own, nor of
+    urllib3's, is such a class.
     """
     try:
         yield
@@ -280,10 +284,30 @@ def keeping_secret_out(secret: str) -> Iterator[None]:
         if status is not None:
             e.response = requests.Response()
             e.response.status_code = status
-        e.__cause__ = e.__context__ = None
+        if not _chain_says_without(e, secret):
+            e.__cause__ = e.__context__ = None
         if str(e) == text:
             raise
-        raise requests.RequestException(text) from None
+        raise requests.RequestException(text, response=e.response) from None
+
+
+def _chain_says_without(e: BaseException, secret: str) -> bool:
+    """Take ``secret`` out of what each error chained beneath ``e`` says; ``False`` if one keeps it."""
+    seen = {id(e)}
+    beneath = [e.__cause__, e.__context__]
+    while beneath:
+        link = beneath.pop()
+        if link is None or id(link) in seen:
+            continue
+        seen.add(id(link))
+        said = str(link)
+        clean = without_secret(said, secret)
+        if clean != said:
+            link.args = (clean,)
+            if str(link) != clean:
+                return False
+        beneath += [link.__cause__, link.__context__]
+    return True
 
 
 def raise_for_http_status(response, vendor: str, *, rate_limit: Callable | None = None) -> None:

@@ -41,7 +41,7 @@ tries got a rule accepted 60–78% of the time under the threshold the loop ship
 <img src="docs/figures/threshold-calibration.svg" alt="Share of 40 pure-noise markets where a 30-try random search got a rule accepted, lower is better. 400 validation bars: 78% with the original threshold, 20% with the raised one. 1,000 bars: 60% original, 5% with only the base raised, 0 of 40 with the raised threshold, which was adopted." width="760">
 
 Raising the threshold alone still left 20%. It took the raised threshold and a longer
-validation window together to reach zero. The raised threshold became the loop's default.
+validation window together to reach zero. I made the raised threshold the loop's default.
 
 ### A benchmark that could be passed without solving it
 
@@ -51,9 +51,9 @@ collected the effect without reading the planted rule at all.
 
 <img src="docs/figures/shortcut-closed.svg" alt="Share of easy worlds where an always-long rule cleared the acceptance threshold: 7 of 10 in the first version of the worlds, 0 of 40 in the second." width="760">
 
-It was found by scoring that naive rule on the worlds the model had just been run on. The
-second version declares a counter-drift in each world's configuration, and the always-long rule
-was measured again in its calibration: 0 of 40 at both difficulty levels the next run uses.
+The agent found it in a follow-up analysis of that run, by scoring the naive rule on the worlds
+the model had just been run on. The fix I chose declares a counter-drift in each world's
+configuration, and the always-long rule was measured again in the second version's calibration: 0 of 40 at both difficulty levels the next run uses.
 A plain grid search recovers the planted rule in 30 of the 39 easy worlds where the planted rule
 itself passes, so the task is solvable.
 
@@ -62,11 +62,13 @@ itself passes, so the task is solvable.
 The scorecard replays the market context the trader was given, asks the model for the
 probabilities of a rise, a fall or no move, and grades the answers against what happened. Scores are
 Brier skill scores: improvement in squared error over a reference forecast, where zero means no
-better than the reference. The first acceptance run passed the criterion written beforehand.
+better than the reference. The first acceptance run passed the criterion I had signed off on
+beforehand.
 
 <img src="docs/figures/replay-constant-control.svg" alt="Brier skill score against the training base rate over 27 probe questions: the model +0.065, which passed the criterion; a fixed answer equal to the model's average forecast +0.076; the model's skill at telling rises from falls −0.076." width="760">
 
-A fixed answer, the model's own average forecast repeated for every question, scored higher.
+A control exposed it: a fixed answer, the model's own average forecast repeated for every
+question, scored higher.
 On the questions where the price actually moved, the model's skill at telling a rise from a
 fall was below zero. The reference had been the base rate, how often each outcome occurred in
 the training period, and against a base rate a constant that merely sits closer to the truth earns
@@ -84,14 +86,14 @@ The next question is whether letting the model query the training data before it
 changes either number. That run has up to three model conditions (no tools, query tools, a fixed
 summary of the same data; the last runs only if its cost fits a cap) beside controls that use no
 model. The primary criterion is an exact one-sided sign test of query tools against no tools,
-and a table says what each outcome may and may not be read as. The rules were
+and a table says what each outcome may and may not be read as. I fixed the rules, and they were
 [committed on 2026-11-26](https://github.com/JOYHSU-QUANT/TradingAgents/commit/311d4a2f),
 before the tool or summary condition had run anywhere, or any model on the second-version
 worlds. Results will be added here when the run is done, whichever way they come out.
 
 ## How the evaluation is built
 
-- **No look-ahead by construction.** A rule decides at the close of a price interval and trades
+- **Guarding against look-ahead.** A rule decides at the close of a price interval and trades
   at the next open. Its inputs are computed only from data closed by then. The research prompt
   contains no dates, so it never says which stretch of history is being fitted.
 - **A locked final period.** No rule is scored on the last stretch of history unless it cleared
@@ -183,8 +185,8 @@ I built this with [Claude Code](https://claude.com/claude-code), and the way of 
 of what the project is meant to show.
 
 I decide what gets built, what counts as evidence and where each trade-off lands. The agent
-writes the code and the tests. As a rule I do not read the diffs. What stands in for that is the
-loop a change goes through:
+writes the code and the tests. Rather than manually reviewing every diff, I rely on a structured
+verification process that each change now goes through:
 
 1. A pre-commit pass: a coverage audit against the diff, a code review, a simplification pass,
    lint, types and the full test suite.
@@ -199,9 +201,13 @@ What I review is behaviour: what a change does, what was measured, and the decis
 puts to me. When I overrule the agent it is usually there, on which way a behaviour should go,
 not on how it is written.
 
-Most of the flaws described on this page were surfaced by this process rather than by me reading
-code: by controls scored beside the model, and by reviewers briefed to find what was wrong, not
-to agree. Pull request bodies record what the review rounds found.
+Most of the flaws described on this page were surfaced by this process, not by me: by controls
+scored beside the model, and by reviewer agents briefed to find what was wrong, not to agree.
+Where the agent or a control found something, this page says so. Pull request bodies record what
+the review rounds found.
+
+The process is not a substitute for a person reading the code, and it does not guarantee that
+the code is correct. It catches what its tests, controls and reviewers are able to see.
 
 ## Try it
 

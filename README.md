@@ -30,12 +30,12 @@ So is the trader any good? Not shown. The first reading of its forecasts found n
 telling rises from falls, and the scorecard now gives no verdict until the pooled runs make at
 least five blocks of six questions.
 
-## What I found
+## What was found
 
 ### A search that finds rules in noise
 
-Before trusting any rule the search accepted, I asked how often it accepts one when there is
-nothing to find. On 40 synthetic markets of pure noise, a random search with a budget of 30
+Before trusting any rule the search accepted, the first question was how often it accepts one
+when there is nothing to find. On 40 synthetic markets of pure noise, a random search with a budget of 30
 tries got a rule accepted 60–78% of the time under the threshold the loop shipped with.
 
 <img src="docs/figures/threshold-calibration.svg" alt="Share of 40 pure-noise markets where a 30-try random search got a rule accepted, lower is better. 400 validation bars: 78% with the original threshold, 20% with the raised one. 1,000 bars: 60% original, 5% with only the base raised, 0 of 40 with the raised threshold, which was adopted." width="760">
@@ -183,7 +183,8 @@ I built this with [Claude Code](https://claude.com/claude-code), and the way of 
 of what the project is meant to show.
 
 I decide what gets built, what counts as evidence and where each trade-off lands. The agent
-writes most of the code and the tests, inside a loop:
+writes the code and the tests. As a rule I do not read the diffs. What stands in for that is the
+loop a change goes through:
 
 1. A pre-commit pass: a coverage audit against the diff, a code review, a simplification pass,
    lint, types and the full test suite.
@@ -194,10 +195,13 @@ writes most of the code and the tests, inside a loop:
 3. Anything that is a judgement call is put to me in one batch, and the answer is recorded.
 4. Required CI, then a merge.
 
-The reviewers are asked to probe, not to agree. In
-[#450](https://github.com/JOYHSU-QUANT/TradingAgents/pull/450), a small security fix, the first
-review round found that the fix would have made another package misread two kinds of network
-failure as permanent. The pull request's body records each round.
+What I review is behaviour: what a change does, what was measured, and the decisions the loop
+puts to me. When I overrule the agent it is usually there, on which way a behaviour should go,
+not on how it is written.
+
+Most of the flaws described on this page were surfaced by this process rather than by me reading
+code: by controls scored beside the model, and by reviewers briefed to find what was wrong, not
+to agree. Pull request bodies record what the review rounds found.
 
 ## Try it
 

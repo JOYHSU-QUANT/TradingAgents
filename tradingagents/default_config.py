@@ -257,7 +257,8 @@ DEFAULT_CONFIG = _apply_env_overrides({
     # Sampling temperature, forwarded to every provider when set. None leaves
     # each provider at its own default. Lower values reduce run-to-run
     # variation on models that honor it; reasoning models largely ignore it
-    # and no setting makes LLM output bit-identical across runs (see README).
+    # and no setting makes LLM output bit-identical across runs (see
+    # docs/UPSTREAM_README.md, "Reproducibility").
     "temperature": None,
     # SDK retry budget forwarded to every provider chat client. None leaves each
     # provider/SDK at its own default (usually 2). Raise it to ride out bursty

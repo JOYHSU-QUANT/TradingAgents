@@ -573,6 +573,24 @@ Breaking changes within the 0.x line are called out explicitly.
 
 ### Changed
 
+- **The front page is this repository's own.** `README.md` used to be the
+  upstream engine's README with sections added to it, so a visitor read
+  about Tauric Research's framework and nothing of what was built on it.
+  It now says what the repository is: an LLM trader run on paper and the
+  tools that check it, with the four results that came out of that, each
+  with its number and its source — the promotion threshold's false calls
+  on pure noise (60–78%, then 0 of 40), the benchmark's always-long
+  shortcut (7 of 10, then 0 of 40), the scorecard's first acceptance run
+  that a fixed answer outscored (+0.076 against +0.065), and the blind
+  model arm's 0 of 14. It names what is upstream's and what is not, how
+  the work is evaluated, how it was built with Claude Code, and four
+  commands that run without a key. Three figures are drawn by
+  `docs/figures/make_figures.py` (standard library only) from numbers the
+  package documents state; a number changes there first. The engine's
+  README moved to `docs/UPSTREAM_README.md` with its asset and changelog
+  links repointed, and the two tests that pin a default and a threshold in
+  its prose (`test_cli_config_precedence`, `test_deribit`) read it there.
+
 - **CI's required jobs install under committed constraints files** (#442).
   Each job used to install whatever its index offered that day inside
   `pyproject.toml`'s ranges, so a release upstream could turn every open pull

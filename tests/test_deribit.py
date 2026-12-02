@@ -4643,7 +4643,9 @@ class TestProseAgreesWithTheConstants:
         # module had to be swept by hand at least once; this is the guard the
         # tool-docstring test already provides for its own numbers.
         threshold = f"{deribit._WIDE_BRACKET_FRACTION:.0%}"
-        for name in ("README.md", "CHANGELOG.md"):
+        # The engine's README, under docs/ since the front page became this
+        # repository's own.
+        for name in ("docs/UPSTREAM_README.md", "CHANGELOG.md"):
             assert f"{threshold} of the forward" in repo_text(name), name
 
     def test_the_pin_noise_floor_is_pinned_literally(self):

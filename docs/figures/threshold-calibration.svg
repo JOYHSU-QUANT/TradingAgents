@@ -40,5 +40,5 @@
 <text class="ink row" x="300" y="251.5" text-anchor="end">1,000 bars, raised threshold (adopted)</text>
 <text class="ink value" x="320.0" y="251.5">0% (0 of 40)</text>
 <line class="axis" x1="312.0" y1="76" x2="312.0" y2="266" stroke-width="1"/>
-<text class="quiet note" x="24" y="290">Threshold on the validation Sharpe ratio: original 1.0 + 0.25·ln(tries), raised 2.0 + 0.5·ln(tries). Source: contrib/discovery/README.md</text>
+<text class="quiet note" x="24" y="290">Threshold on the validation Sharpe ratio, n = distinct rules tried: original 1.0 + 0.25·ln(n), raised 2.0 + 0.5·ln(n). Source: contrib/discovery/README.md</text>
 </svg>

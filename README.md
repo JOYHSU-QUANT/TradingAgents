@@ -18,17 +18,17 @@ in tests, written largely by an AI coding agent under my direction
   validation window: 0 of 40.
 - **My own benchmark had a shortcut.** It hides a known rule in synthetic data and asks whether
   the search finds it. In its first version, a rule that always bets on a rise passed in 7 of 10
-  worlds without reading anything.
+  easy worlds without reading anything.
 - **A scorecard passed and should not have.** A constant answer outscored the model's
   forecasts. The criterion was rewritten.
 - **The model found none of the hidden rules:** 0 of 14 where finding one was possible, when it
   proposed rules without being able to look at the data first. Whether giving it query tools
-  changes that is what the December 2026 run tests. Its decision rules were committed before it
-  started.
+  changes that is what the December 2026 run tests. Its decision rules are committed before it
+  starts.
 
 So is the trader any good? Not shown. The first reading of its forecasts found no skill at
-telling rises from falls, and the scorecard now refuses to say anything until it has at least
-five blocks of six questions pooled across runs.
+telling rises from falls, and the scorecard now gives no verdict until the pooled runs make at
+least five blocks of six questions.
 
 ## What I found
 
@@ -53,14 +53,14 @@ collected the effect without reading the planted rule at all.
 
 It was found by scoring that naive rule on the worlds the model had just been run on. The
 second version declares a counter-drift in each world's configuration, and the always-long rule
-is now a column of the calibration table: 0 of 40 at both difficulty levels the next run uses.
+was measured again in its calibration: 0 of 40 at both difficulty levels the next run uses.
 A plain grid search recovers the planted rule in 30 of the 39 easy worlds where the planted rule
 itself passes, so the task is solvable.
 
 ### A passing score that meant nothing
 
 The scorecard replays the market context the trader was given, asks the model for the
-probability that the price rises, and grades the answers against what happened. Scores are
+probabilities of a rise, a fall or no move, and grades the answers against what happened. Scores are
 Brier skill scores: improvement in squared error over a reference forecast, where zero means no
 better than the reference. The first acceptance run passed the criterion written beforehand.
 
@@ -68,8 +68,8 @@ better than the reference. The first acceptance run passed the criterion written
 
 A fixed answer, the model's own average forecast repeated for every question, scored higher.
 On the questions where the price actually moved, the model's skill at telling a rise from a
-fall was below zero. The reference had been the base rate, how often the price rose in the
-training period, and against a base rate a constant that merely sits closer to the truth earns
+fall was below zero. The reference had been the base rate, how often each outcome occurred in
+the training period, and against a base rate a constant that merely sits closer to the truth earns
 points just as an informative forecast does. The criterion now uses the model's own average
 forecast as the reference, so repeating the usual answer scores exactly zero.
 
@@ -81,21 +81,21 @@ batch ran on the first version of the benchmark, so the next run repeats the con
 second.
 
 The next question is whether letting the model query the training data before it proposes
-changes either number. That run compares up to three conditions (no tools, query tools, a fixed
-summary of the same data; the last runs only if its cost fits a cap) against a control that uses
-no model. The primary criterion is an exact one-sided sign test, and a table says what each
-outcome may and may not be read as. The rules were
+changes either number. That run has up to three model conditions (no tools, query tools, a fixed
+summary of the same data; the last runs only if its cost fits a cap) beside controls that use no
+model. The primary criterion is an exact one-sided sign test of query tools against no tools,
+and a table says what each outcome may and may not be read as. The rules were
 [committed on 2026-11-26](https://github.com/JOYHSU-QUANT/TradingAgents/commit/311d4a2f),
-before any model ran on the batch's 30 worlds. Results will be added here when the run is done,
-whichever way they come out.
+before the tool or summary condition had run anywhere, or any model on the second-version
+worlds. Results will be added here when the run is done, whichever way they come out.
 
 ## How the evaluation is built
 
 - **No look-ahead by construction.** A rule decides at the close of a price interval and trades
   at the next open. Its inputs are computed only from data closed by then. The research prompt
   contains no dates, so it never says which stretch of history is being fitted.
-- **A locked final period.** The last stretch of history is not read from the store unless a
-  rule has been accepted, and then once.
+- **A locked final period.** No rule is scored on the last stretch of history unless it cleared
+  the threshold, and then once per rule. The looks are counted.
 - **A price on trying many rules.** The acceptance threshold is `base + k·ln(n)` over every
   distinct rule tried, calibrated on noise as shown above.
 - **Controls beside every model condition.** Random and grid search, a model-free condition that
@@ -161,12 +161,13 @@ output and SQLite stores, and a test pins the package graph.
 ## Engineering
 
 - About 12,700 automated tests: 3,900 in the engine's suite and 8,800 across `contrib/`. Apart
-  from three opt-in modules that need a real node, they run offline against fakes and recorded
-  responses.
+  from a few opt-in modules that need a real node or a provider key, they run offline against
+  fakes and recorded responses.
 - Thirteen checks on every pull request, eleven of them required to merge: the test suite on
   Python 3.10 to 3.13, a run against the newest dependency versions, a clean-install smoke test,
-  `ruff`, `mypy`, the package suites, and a secret scan of every commit. Required jobs install
-  from a committed constraints file.
+  `ruff`, `mypy`, six of the seven package suites (the trader's own, 4,000 tests, runs at
+  deploy), and a secret scan of every commit. Required jobs install from a committed constraints
+  file.
 - The trader runs as a service on a small cloud server. Every cycle stores the market context
   and format instructions the agents were given, which is what makes replaying them possible.
   Each fill, fee and funding payment is recorded exactly once, and a model answer that is
@@ -237,7 +238,7 @@ Running the trader itself needs a model provider key and is described, in Chines
 - Upstream has since been rewritten in TypeScript as a different product. This repository
   continues from the Python line on its own.
 
-Nothing here is financial advice, and nothing here trades real money.
+Nothing here is financial advice. The runs reported here use simulated money.
 
 ## Licence
 

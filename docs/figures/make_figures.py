@@ -139,8 +139,8 @@ FIGURES = (
             Row("1,000 bars, raised threshold (adopted)", 0, "0% (0 of 40)"),
         ),
         scale=(0, 100),
-        note="Threshold on the validation Sharpe ratio: original 1.0 + 0.25·ln(tries), "
-        "raised 2.0 + 0.5·ln(tries). Source: contrib/discovery/README.md",
+        note="Threshold on the validation Sharpe ratio, n = distinct rules tried: original "
+        "1.0 + 0.25·ln(n), raised 2.0 + 0.5·ln(n). Source: contrib/discovery/README.md",
         summary="With the old promotion threshold a random search promoted a rule in 78% of "
         "pure-noise worlds at 400 validation bars and 60% at 1,000. With the raised "
         "threshold and 1,000 bars it promoted none of 40.",

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 230" width="760" height="230" role="img" aria-labelledby="t d">
+<title id="t">A passing score that carried no directional information</title>
+<desc id="d">The model scored +0.065 against the base rate and was judged to have met the criterion, but a fixed answer equal to its own average forecast scored +0.076, and its skill at telling up from down was −0.076.</desc>
+<style>
+  .surface { fill: #ffffff; }
+  .ink { fill: #191919; }
+  .quiet { fill: #666666; }
+  .axis { stroke: #c2c2c2; }
+  .up { fill: #257de0; }
+  .down { fill: #ec4647; }
+  text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .title { font-size: 16px; font-weight: 600; }
+  .sub, .row, .value { font-size: 13px; }
+  .value { font-weight: 600; }
+  .note { font-size: 11px; }
+  @media (prefers-color-scheme: dark) {
+    .surface { fill: #191919; }
+    .ink { fill: #efefef; }
+    .quiet { fill: #9c9c9c; }
+    .axis { stroke: #474747; }
+    .up { fill: #338ced; }
+    .down { fill: #eb6263; }
+  }
+</style>
+<rect class="surface" width="760" height="230" rx="8"/>
+<text class="ink title" x="24" y="34">A passing score that carried no directional information</text>
+<text class="quiet sub" x="24" y="56">Brier skill score against the training base rate, 27 questions, 4-hour horizon. Above zero beats the base rate.</text>
+<text class="ink row" x="300" y="99.5" text-anchor="end">The model’s forecasts (passed the criterion)</text>
+<path class="up" d="M481.0,85.0 H586.9 A4.0,4.0 0 0 1 590.9,89.0 V101.0 A4.0,4.0 0 0 1 586.9,105.0 H481.0 Z"/>
+<text class="ink value" x="598.9" y="99.5">+0.065</text>
+<text class="ink row" x="300" y="137.5" text-anchor="end">One fixed answer: its own average forecast</text>
+<path class="up" d="M481.0,123.0 H605.4 A4.0,4.0 0 0 1 609.4,127.0 V139.0 A4.0,4.0 0 0 1 605.4,143.0 H481.0 Z"/>
+<text class="ink value" x="617.4" y="137.5">+0.076</text>
+<text class="ink row" x="300" y="175.5" text-anchor="end">The model, telling rises from falls</text>
+<path class="down" d="M481.0,161.0 H356.6 A4.0,4.0 0 0 0 352.6,165.0 V177.0 A4.0,4.0 0 0 0 356.6,181.0 H481.0 Z"/>
+<text class="ink value" x="489.0" y="175.5">−0.076</text>
+<line class="axis" x1="481.0" y1="76" x2="481.0" y2="190" stroke-width="1"/>
+<text class="quiet note" x="24" y="214">First row’s 90% interval: +0.042 to +0.088. Third row: only the questions where the price moved. Source: contrib/replay/README.md</text>
+</svg>

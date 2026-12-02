@@ -129,7 +129,9 @@ def test_cli_announces_the_cap_and_its_source(monkeypatch, env_value, expected_s
 
 def test_the_readme_and_env_example_quote_the_cli_cap_default():
     # Derived, not retyped — the drift lock the perp side keeps for SETUP.md.
-    assert f"default of {DEFAULT_MAX_TOKENS}" in repo_text("README.md")
+    # The engine's README lives under docs/ since the front page became this
+    # repository's own.
+    assert f"default of {DEFAULT_MAX_TOKENS}" in repo_text("docs/UPSTREAM_README.md")
     env_example = repo_text(".env.example")
     assert f"#TRADINGAGENTS_MAX_TOKENS={DEFAULT_MAX_TOKENS}" in env_example
     assert f"CLI applies {DEFAULT_MAX_TOKENS}" in env_example

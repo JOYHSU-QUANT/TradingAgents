@@ -1067,8 +1067,11 @@ class OptionalSentinelTests(unittest.TestCase):
             "(fred: could not be reached: ConnectionError). Proceed without it; do not "
             "fabricate values.",
         )
-        # The operator still gets the whole message, where it always was.
-        self.assertIn("api_key=SECRET-KEY", logged)
+        # The operator still gets the message it was handed, where it always
+        # was. The router logs what a vendor raises as raised; a boundary that
+        # sends a key in its URL keeps it out of what it raises (#449,
+        # ``test_vendor_secret_out_of_errors``), which this double does not.
+        self.assertIn("exceeded with url: /fred/series?series_id=UNRATE", logged)
 
     def test_the_sentinel_names_the_vendor_that_failed(self):
         # A multi-vendor optional category (ETF flows: sosovalue, farside)

@@ -11,6 +11,7 @@ from .errors import (
     VendorRateLimitError,
     WiringGapError,
 )
+from .failures import keeping_secret_out, without_secret
 from .utils import _parse_day, normalize_iso_date, raise_for_http_status
 
 API_BASE_URL = "https://www.alphavantage.co/query"
@@ -250,11 +251,12 @@ def _make_api_request(function_name: str, params: dict, subject: str | None = No
             visible there rather than flattened into a bare "no data".
     """
     # Create a copy of params to avoid modifying the original
+    api_key = get_api_key()
     api_params = params.copy()
     api_params.update(
         {
             "function": function_name,
-            "apikey": get_api_key(),
+            "apikey": api_key,
             "source": "trading_agents",
         }
     )
@@ -269,7 +271,11 @@ def _make_api_request(function_name: str, params: dict, subject: str | None = No
         # Remove entitlement if it's None or empty
         api_params.pop("entitlement", None)
 
-    response = requests.get(API_BASE_URL, params=api_params, timeout=REQUEST_TIMEOUT)
+    # The key travels in the query, which requests quotes in every error it
+    # raises about the request: the request and the status check below each
+    # leave without it (#449).
+    with keeping_secret_out(api_key):
+        response = requests.get(API_BASE_URL, params=api_params, timeout=REQUEST_TIMEOUT)
     # Classify an HTTP 429 before raise_for_status() turns it into a bare
     # requests.HTTPError outside the taxonomy: the notice check below reads
     # only HTTP 200 bodies, so a status-code throttle would otherwise fall
@@ -278,7 +284,8 @@ def _make_api_request(function_name: str, params: dict, subject: str | None = No
     # its HTTPError behaviour. A 429 carries no notice text to tell a spent
     # daily quota from a burst, so it takes the shared window; whether Alpha
     # Vantage ever reports the quota that way is unmeasured (#153).
-    raise_for_http_status(response, "Alpha Vantage", rate_limit=_rate_limited)
+    with keeping_secret_out(api_key):
+        raise_for_http_status(response, "Alpha Vantage", rate_limit=_rate_limited)
 
     response_text = response.text
 
@@ -326,6 +333,11 @@ def _make_api_request(function_name: str, params: dict, subject: str | None = No
     notice = response_json.get("Information") or response_json.get("Note")
     if isinstance(notice, str) and notice:
         low = notice.lower()
+        # A notice names the key it was sent ("We have detected your API key
+        # as ..."), and a typed message that quotes it is text the sentinel
+        # shows the model (#171): classified as it came, quoted without the
+        # key (#449). A body served as data is not touched.
+        notice = without_secret(notice, api_key)
         if "requests per day" in low:
             raise AlphaVantageDailyQuotaError(
                 f"Alpha Vantage daily request quota spent: {notice}"
@@ -360,7 +372,9 @@ def _make_api_request(function_name: str, params: dict, subject: str | None = No
     # presence, not truthiness: a rejection with blank wording is still a
     # rejection, not data.
     if "Error Message" in response_json:
-        error_message = response_json["Error Message"] or "(no reason given)"
+        error_message = without_secret(
+            str(response_json["Error Message"] or "(no reason given)"), api_key
+        )
         raise NoMarketDataError(
             rejected_subject,
             detail=f"Alpha Vantage rejected the {function_name} request: {error_message}",

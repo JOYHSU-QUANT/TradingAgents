@@ -6,8 +6,10 @@ and the boundaries that classify their own transport failures;
 :func:`generic_failure_words` and :func:`failure_account`, the one vocabulary
 for the slots the model reads (#171, #172); :func:`raise_for_http_status` and
 the two JSON decoders, the status decisions a vendor's request boundary makes
-in a fixed order (#142); and :func:`wiring_gap`, which says by type that a
-failure is this project's own and not the vendor's (#219).
+in a fixed order (#142); :func:`keeping_secret_out` and :func:`without_secret`,
+which keep a credential sent in the URL out of the errors that quote it (#449);
+and :func:`wiring_gap`, which says by type that a failure is this project's own
+and not the vendor's (#219).
 
 Moved out of ``utils`` on 2026-10-21 (dataflows refactor plan 2026-10-16,
 D4); ``utils`` re-exports the names it imports from here for its legacy
@@ -19,6 +21,7 @@ from __future__ import annotations
 import contextlib
 import json
 from collections.abc import Callable, Iterator
+from urllib.parse import quote, quote_plus
 
 import requests
 
@@ -152,7 +155,9 @@ def failure_account(e: BaseException, *, limit: int | None = MAX_UNTRUSTED_CHARS
     remedy, should an optional category ever compute one. Anything else is
     untyped and contributes ``generic_failure_words`` — never its text: a
     ``requests`` message quotes the request URL, API key included (#171).
-    The caller's warning log has the full message either way. ``limit`` is
+    The caller's warning log has the full message either way — which is why
+    a boundary that sends its key in the URL takes it out of the message
+    before raising (:func:`keeping_secret_out`, #449). ``limit`` is
     the cap on a typed message: the router's slots take the default; a
     boundary wrapping a typed cause into a message the router will cap
     again passes ``None``, so the cause's tail — a sweep verdict's
@@ -219,6 +224,66 @@ def wiring_gap(what: str) -> Iterator[None]:
         raise
     except Exception as e:
         raise WiringGapError(f"{what}: {e}") from e
+
+
+#: What stands where a credential was, the word SoSoValue's boundary already uses.
+REDACTED = "[redacted]"
+
+
+def without_secret(text: str, secret: str) -> str:
+    """``text`` with ``secret`` replaced by :data:`REDACTED`, as written and as ``requests`` sends it.
+
+    Three spellings: as written, percent-encoded, and form-encoded — the one
+    ``requests`` prepares a query with — longest first, so a spelling that
+    contains another is not left half replaced. For an alphanumeric key, which
+    FRED's and Alpha Vantage's are, the three are one string and this is the
+    whole guarantee. A key with reserved characters that some page echoes in
+    yet another escaping (lower-case percent escapes, a JSON string's, markup
+    in the middle) is not found. An empty ``secret`` changes nothing:
+    replacing ``""`` would rewrite the whole text. Meant for text quoted in
+    an error, not for a body served as data, where a short key is a word the
+    data can contain.
+    """
+    if not secret:
+        return text
+    spellings = {secret, quote(secret, safe=""), quote_plus(secret)}
+    for spelling in sorted(spellings, key=len, reverse=True):
+        text = text.replace(spelling, REDACTED)
+    return text
+
+
+@contextlib.contextmanager
+def keeping_secret_out(secret: str) -> Iterator[None]:
+    """A ``requests`` error raised in the block leaves it without ``secret``.
+
+    For a boundary that sends its credential in the URL: ``requests`` quotes
+    the URL in the message of a transport failure and of the ``HTTPError``
+    ``raise_for_status()`` builds, and whatever records the error records the
+    key (#449). The error is the one that was raised, changed in place — its
+    class and its traceback are what they were — so that it says its message
+    without the key and holds nothing that still has the URL: no request, no
+    cause or context (a traceback prints those too), and for a response only
+    the status, which is where :func:`http_status` reads it. Any other error
+    passes untouched.
+
+    One whose words are not its ``args`` cannot be changed this way; it
+    leaves as a plain ``RequestException`` saying the same text, the original
+    suppressed as its context. None of ``requests``' own is such a class.
+    """
+    try:
+        yield
+    except requests.RequestException as e:
+        text = without_secret(str(e), secret)
+        status = http_status(e)
+        e.args = (text,)
+        e.request = e.response = None
+        if status is not None:
+            e.response = requests.Response()
+            e.response.status_code = status
+        e.__cause__ = e.__context__ = None
+        if str(e) == text:
+            raise
+        raise requests.RequestException(text) from None
 
 
 def raise_for_http_status(response, vendor: str, *, rate_limit: Callable | None = None) -> None:

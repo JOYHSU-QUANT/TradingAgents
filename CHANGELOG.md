@@ -637,6 +637,42 @@ Breaking changes within the 0.x line are called out explicitly.
 
 ### Fixed
 
+- **A failed FRED or Alpha Vantage request no longer writes the API key to
+  the log** (#449). Both vendors take the key as a query parameter, and
+  `requests` quotes the whole URL in the message of a transport failure and
+  of the `HTTPError` that `raise_for_status()` builds. The router logs an
+  untyped vendor failure with its message and traceback, so the key went
+  into the log whenever FRED could not be reached or answered a 4xx other
+  than 400 — a 429 throttle included. Measured with a placeholder key
+  against an address nothing listens on, and against faked 403, 429 and 404
+  answers: the key was in the WARNING line each time, and not in the
+  sentinel the model reads, which #171 had already limited to a class name
+  or a status. Alpha Vantage's request is written the same way; and its
+  quota notice names the key it was sent ("We have detected your API key as
+  …"), which the typed error quoted in full — text the sentinel does show
+  the model. The request, the status check and the vendor's own reason now
+  leave each boundary with the key replaced by `[redacted]`
+  (`keeping_secret_out`, a `with` block, and `without_secret`, in
+  `tradingagents/dataflows/failures.py`): the error is the one that was
+  raised, with its class, its status and its traceback, so the router's
+  verdict and the sentinel's words are unchanged, and the rest of the URL —
+  path, series, dates — is still in the log. Its request, its response's
+  URL and its cause and context are dropped, since each still holds the URL
+  and a traceback prints the last two. Alpha Vantage's data is served as it
+  came: only a notice quoted in an error loses the key, because a short key
+  (the public `demo`) is a word a headline can contain. A test declares
+  every `dataflows` module that reads a credential from the environment and
+  whether it sends it in the query or a header, and fails when one is added
+  undeclared or a query-credential module sends a request or checks a
+  status outside the block. A log written
+  before this change may still hold a key:
+  `journalctl | grep -E "api_?key=" | grep -vc "\[redacted\]"` counts the
+  lines that do. Not covered: with the root logger at DEBUG, urllib3 logs
+  the request line of every request, query included, whether or not it
+  fails. No entry point here sets DEBUG (each sets INFO or WARNING), so
+  this needs someone to turn it on by hand; do not, on a machine whose log
+  is read elsewhere.
+
 - **A lone surrogate in text a graph passes on no longer stops the next
   model call** (#441). A model's reply can hold half of a UTF-16 pair (its
   provider's JSON carried half an escaped pair and the client decoded it),

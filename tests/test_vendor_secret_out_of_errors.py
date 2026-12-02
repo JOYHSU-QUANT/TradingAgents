@@ -266,8 +266,9 @@ def test_a_failed_fred_request_logs_and_answers_without_the_key(
             f"Bad request: /fred/series?api_key={KEY}",
             f"Bad request: /fred/series?api_key={REDACTED}",
         ),
-        # The reason is whatever JSON value sits under the key; it was always
-        # taken as text, and taking the key out must not ask it to be a str.
+        # The reason is whatever JSON value sits under ``error_message``; it
+        # was always taken as text, and taking the API key out of it must not
+        # ask it to be a str.
         (
             json.dumps({"error_message": {"code": 400, "text": "Bad Request"}}),
             "{'code': 400, 'text': 'Bad Request'}",
@@ -353,7 +354,7 @@ def test_an_alpha_vantage_4xx_raises_without_the_key_and_keeps_its_status(monkey
     ],
     ids=["daily-quota", "rate-limit", "premium", "invalid-key", "error-message"],
 )
-def test_an_alpha_vantage_notice_that_echoes_the_key_is_classified_without_it(
+def test_an_alpha_vantage_refusal_that_echoes_the_key_is_raised_without_it(
     monkeypatch, body, raised
 ):
     # These messages are typed, so they ride the sentinel the model reads as
@@ -414,7 +415,8 @@ def test_every_module_reading_a_vendor_credential_is_declared():
     }
     assert reading == set(_HOW_THE_CREDENTIAL_TRAVELS), (
         "a dataflows module reads a credential from the environment: declare in "
-        "_HOW_THE_CREDENTIAL_TRAVELS whether it travels in the query or a header"
+        "_HOW_THE_CREDENTIAL_TRAVELS whether it travels in the query or a header; "
+        "or a declared module no longer reads one: remove it"
     )
 
 

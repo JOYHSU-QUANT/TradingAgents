@@ -271,8 +271,8 @@ def keeping_secret_out(secret: str) -> Iterator[None]:
     An error whose words are not its ``args`` cannot be changed this way. One
     in the chain takes the chain with it; the one raised leaves as a plain
     ``RequestException`` saying the same text and carrying the same status,
-    the original suppressed as its context. None of ``requests``' own, nor of
-    urllib3's, is such a class.
+    the original suppressed as its context. No error of ``requests``' or
+    urllib3's that quotes a URL is such a class.
     """
     try:
         yield

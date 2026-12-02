@@ -250,8 +250,8 @@ def _make_api_request(function_name: str, params: dict, subject: str | None = No
             wording rides along in ``detail``, so a parameter mistake stays
             visible there rather than flattened into a bare "no data".
     """
-    # Create a copy of params to avoid modifying the original
     api_key = get_api_key()
+    # Create a copy of params to avoid modifying the original
     api_params = params.copy()
     api_params.update(
         {

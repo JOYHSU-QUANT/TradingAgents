@@ -670,8 +670,9 @@ Breaking changes within the 0.x line are called out explicitly.
   status outside the block. A log written
   before this change may still hold a key:
   `journalctl | grep -E "api_?key=" | grep -vc "\[redacted\]"` counts the
-  lines that do, in the journal as it stands; it cannot see a copy of the
-  log taken earlier. If the count is not zero, or simply to be sure, issue
+  lines that hold one in a URL, and `journalctl | grep -c "your API key as"`
+  those that quote Alpha Vantage's notice — in the journal as it stands;
+  neither can see a copy of the log taken earlier. If the count is not zero, or simply to be sure, issue
   a new key: both vendors' are free. Not covered: with the root logger at
   DEBUG, urllib3 logs
   the request line of every request, query included, whether or not it

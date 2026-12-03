@@ -1,19 +1,10 @@
 # TradingAgents: simulated crypto trading and evaluation
 
-This project uses LLM agents to trade live crypto markets with simulated money. It tests
-whether the agents can forecast price moves and whether the rules they propose hold up in
-backtests and controlled experiments. The `autoresearch` package runs the rule search, and
-`discovery` tests that search against synthetic markets with known answers.
-
-So far, the forecast evaluation has found no skill at distinguishing rises from falls.
-The rule search also accepted pure noise under its original settings. The experiments below
-show how those results were checked and what changed.
+This project uses LLM agents and live crypto data to trade with simulated money. It tests
+whether models can forecast price moves and discover trading rules. So far, the forecast
+evaluation has found no skill at distinguishing rises from falls.
 
 ## How a Hyperliquid trading decision works
-
-Every four hours, the agents propose a target position using Hyperliquid perpetual futures
-data. A risk check can reduce or reject the position before the execution layer places
-simulated orders. The service saves the market context so the forecast can be evaluated later.
 
 ```mermaid
 flowchart LR
@@ -26,11 +17,8 @@ flowchart LR
 
 ## What is here
 
-The package documents linked below are written in Traditional Chinese. This page and its
-figures are the English summary.
-
-The full diagram shows how research, trading, and monitoring connect. The rule search can
-export a signal to the perpetual futures engine. That integration is off by default.
+The diagram shows how the packages exchange data. Rounded nodes are external market data.
+Package links below open the Traditional Chinese documentation.
 
 ```mermaid
 flowchart TB
@@ -66,31 +54,30 @@ flowchart TB
   DL -. "tests the search loop, offline" .-> AR
 ```
 
-Rounded nodes are external market data. Rectangular nodes match the package names below.
-
-| Diagram group | Package | What it does |
-|---|---|---|
-| Research | [`autoresearch`](contrib/autoresearch/README.md) | Proposes, backtests, and logs trading rules. |
-| Research | [`discovery`](contrib/discovery/README.md) | Tests whether rule search recovers planted rules or accepts pure noise. |
-| Simulated trading | [`hyperliquid_perp`](contrib/hyperliquid_perp/README.md) | Runs LLM-driven perpetual futures simulation. |
-| Simulated trading | [`uniswap_v3`](contrib/uniswap_v3/README.md) | Runs spot strategies in backtests and simulation. |
-| Simulated trading | [`carry`](contrib/carry/README.md) | Coordinates hedged positions across both engines. |
-| Evaluation and monitoring | [`replay`](contrib/replay/README.md) | Scores forecasts and replays saved market context for comparisons. |
-| Evaluation and monitoring | [`dashboard`](contrib/dashboard/README.md) | Shows status and alerts. |
-
-The engines never import the packages that feed them. They exchange JSON files, command-line
-output and SQLite stores, and a test pins the package graph.
+| Diagram group | Package docs |
+|---|---|
+| Research | [`autoresearch`](contrib/autoresearch/README.md), [`discovery`](contrib/discovery/README.md) |
+| Simulated trading | [`hyperliquid_perp`](contrib/hyperliquid_perp/README.md), [`uniswap_v3`](contrib/uniswap_v3/README.md), [`carry`](contrib/carry/README.md) |
+| Evaluation and monitoring | [`replay`](contrib/replay/README.md), [`dashboard`](contrib/dashboard/README.md) |
 
 ### Hyperliquid
 
-[`hyperliquid_perp`](contrib/hyperliquid_perp/README.md) runs LLM-driven perpetual futures
-simulation. The agents propose a position every four hours, and the engine applies risk
-checks and simulates orders.
+The cloud service runs every four hours and records market context, fills, fees, and funding.
+Invalid or low-confidence responses keep the current position.
 
 ### Uniswap v3
 
-[`uniswap_v3`](contrib/uniswap_v3/README.md) runs spot strategies against on-chain prices.
-Backtests and simulated trading use the same strategy code.
+The spot engine runs the same strategy code in backtests and simulation. `carry` can
+coordinate a hedged position across both engines.
+
+## Applied AI
+
+| Use | How it works |
+|---|---|
+| Trading decisions | Hyperliquid agents propose a structured target position for deterministic risk checks. Uniswap v3's `verdict` supplies a rating to a deterministic strategy, with a no-AI run for comparison. |
+| Strategy research | `autoresearch` asks the model for rules in a restricted language. A deterministic backtester scores each attempt, and failures inform the next prompt. |
+| Model evaluation | `replay` scores forecasts against a fixed baseline and reuses saved prompts for paired model comparisons and prompt ablations. |
+| Agent evaluation and tools | `discovery` measures rule recovery and false positives in synthetic markets. A Model Context Protocol (MCP) server exposes three training-data queries the model can call before proposing rules. |
 
 ## What the experiments found
 
@@ -99,11 +86,10 @@ Backtests and simulated trading use the same strategy code.
 | Random search on pure noise | A rule passed in 60% to 78% of markets with up to 30 tries. | A higher threshold and longer validation window reduced this to 0 of 40. |
 | Always betting on a rise | Passed in 7 of 10 easy synthetic markets. | Adding counter-drift brought it to 0 of 40 at each tested difficulty. Grid search still recovered the planted rule in 30 of 39 solvable easy markets. |
 | Forecasts versus a fixed answer | On 27 questions, the model scored +0.065 and its fixed average forecast scored +0.076 against historical frequencies. Its score for distinguishing rises from falls was -0.076. | The fixed average forecast is now the reference. The scorecard waits for five blocks of six questions before giving a verdict. |
-| Rule discovery without data access | Claude Sonnet 5.5 recovered 0 of 14 recoverable rules on the first benchmark version. | The December 2026 run compares query tools with no tools on version two. Results are pending. |
+| Rule discovery without data access | Claude Sonnet 5.5 recovered 0 of 14 recoverable rules on the first benchmark version. | The December 2026 run tests tool access on version two. Results are pending. |
 
-The December run uses a one-sided sign test and includes a fixed-summary condition if it
-fits the cost cap. The decision rules were
-[committed before the run](https://github.com/JOYHSU-QUANT/TradingAgents/commit/311d4a2f).
+The [preregistered December comparison](https://github.com/JOYHSU-QUANT/TradingAgents/commit/311d4a2f)
+covers MCP queries, no tools or summary, and a fixed summary if it fits the cost cap.
 
 <details>
 <summary>View the calibration and forecast charts</summary>
@@ -117,14 +103,6 @@ fits the cost cap. The decision rules were
 </details>
 
 ## How the evaluation works
-
-`autoresearch` asks a model to propose trading rules in a restricted language, scores each
-rule with a deterministic backtester, and logs every attempt. As more rules are tried, the
-passing score rises to account for the extra chances of finding a good result by luck.
-
-`discovery` tests that search loop on synthetic markets. It measures how often the search
-recovers a planted rule and how often it accepts one in pure noise. Model proposals and
-baseline rules are scored by the same backtester.
 
 ```mermaid
 flowchart LR
@@ -149,16 +127,16 @@ After the install, nothing below needs an API key or a network connection.
 ```bash
 pip install -e ".[dev]"
 
-# The rule language the rule search is allowed to use
+# List the allowed rule syntax
 python -m contrib.autoresearch vocab
 
-# The scorecard's tests (about 780, a little over a minute)
+# Run the scorecard tests
 python -m pytest contrib/replay/tests -q
 
-# The coordinator, the dashboard and the shared core (about 610 run and 15 skip, under half a minute)
+# Test the coordinator, dashboard, and shared core
 python -m pytest contrib/carry contrib/dashboard contrib/core -q
 
-# Redraw the figures on this page from the numbers in the package documents
+# Regenerate the figures
 python docs/figures/make_figures.py
 ```
 
@@ -170,7 +148,6 @@ Running the trader itself needs a model provider key and is described, in Chines
 | Area | Practice |
 |---|---|
 | Testing | About 12,700 automated tests, mostly offline. PR checks cover Python 3.10 to 3.13, clean installs, lint, types, package suites, and secret scanning. |
-| Deployment | A cloud service records market context, fills, fees, and funding. Invalid or low-confidence model responses keep the current position. |
 | AI-assisted development | The author sets requirements and decides what counts as evidence. Claude Code writes code and tests. Changes go through pre-commit checks, independent reviewer agents, and required CI. Review rounds are capped at five. |
 | Project history | PRs record review findings and decisions. The [changelog](CHANGELOG.md) records releases and measurements. |
 
@@ -180,7 +157,7 @@ This repository builds on [Tauric Research's Python TradingAgents](https://githu
 last synced in September 2026. It adds crypto market integrations, simulated trading, and
 evaluation tools. See the [upstream README from that sync](docs/UPSTREAM_README.md).
 
-Nothing here is financial advice. The runs reported here use simulated money.
+Nothing here is financial advice.
 
 ## Licence
 

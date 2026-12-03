@@ -1,5 +1,7 @@
 # TradingAgents: simulated crypto trading and evaluation
 
+<img src="docs/figures/banner.jpg" alt="TradingAgents: LLM agents, simulated trading, evaluation, crypto fork. Research: synthetic markets test the strategy search. Paper trading: market data, agent reasoning, risk gate, simulated orders, then evaluation. The strategy search can send a signal to agent reasoning, off by default.">
+
 This project uses LLM agents and live crypto data to trade with simulated money. It tests
 whether models can forecast price moves and discover trading rules. So far, the forecast
 evaluation has found no skill at distinguishing rises from falls, and the original rule

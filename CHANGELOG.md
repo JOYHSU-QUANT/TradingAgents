@@ -589,7 +589,9 @@ Breaking changes within the 0.x line are called out explicitly.
   workflow, and gives four commands that run without a key. Three
   figures are drawn by
   `docs/figures/make_figures.py` (standard library only) from numbers the
-  package documents state; a number changes there first. The engine's
+  package documents state; a number changes there first. The
+  banner under the title, `docs/figures/banner.jpg`, is a static image the
+  script does not draw. The engine's
   README moved to `docs/UPSTREAM_README.md` with its asset and changelog
   links repointed, and the two tests that pin a default and a threshold in
   its prose (`test_cli_config_precedence`, `test_deribit`) read it there.

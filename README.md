@@ -161,24 +161,9 @@ Running the trader itself needs a model provider key and is described, in Chines
 
 ## Relationship to upstream
 
-This repository forked Tauric Research's Python TradingAgents in June 2026 and last synced
-in September 2026. The local additions under `contrib/` span about 120,000 lines of Python
-and slightly more in tests. An AI coding agent wrote most of that code under the author's
-direction.
-
-- The multi-agent engine is [TradingAgents](https://github.com/TauricResearch/TradingAgents)
-  (Xiao, Sun, Luo and Wang, [arXiv:2412.20138](https://arxiv.org/abs/2412.20138)), Apache-2.0.
-  Its README as of the last sync, with the passages added here on data vendors, markets and
-  configuration, is kept at [`docs/UPSTREAM_README.md`](docs/UPSTREAM_README.md).
-- The `main` branch is upstream as of that sync (the merge of its `v0.4.2` branch, September
-  2026). `develop` is this work, and the difference between the two is what was added.
-- Inside `tradingagents/`, the data layer (`dataflows/`) grew from about 3,200 to about 24,300
-  lines: vendor routing, failure handling, crypto data sources. The analysts gained crypto data
-  tools, and the model clients and the graph a few changes each. The structure of the debate,
-  from analysts through researchers, trader and risk review to the portfolio manager, is
-  upstream's.
-- Upstream has since been rewritten in TypeScript as a different product. This repository
-  continues from the Python line on its own.
+This repository builds on [Tauric Research's Python TradingAgents](https://github.com/TauricResearch/TradingAgents),
+last synced in September 2026. It adds crypto market integrations, simulated trading, and
+evaluation tools. See the [upstream README from that sync](docs/UPSTREAM_README.md).
 
 Nothing here is financial advice. The runs reported here use simulated money.
 

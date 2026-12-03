@@ -582,11 +582,17 @@ Breaking changes within the 0.x line are called out explicitly.
   on pure noise (60–78%, then 0 of 40), the benchmark's always-long
   shortcut (7 of 10, then 0 of 40), the scorecard's first acceptance run
   that a fixed answer outscored (+0.076 against +0.065), and the blind
-  model arm's 0 of 14. It names what is upstream's and what is not, how
-  the work is evaluated, how it was built with Claude Code, and four
-  commands that run without a key. Three figures are drawn by
+  model arm's 0 of 14. The README gives each result a short paragraph
+  naming its package, maps the architecture diagram to package docs, and
+  summarizes how the project uses AI, including MCP tools for the
+  rule-search benchmark. It also credits the upstream engine, summarizes
+  the Claude Code workflow, and gives four commands that run without a
+  key. Two figures, one for the noise calibration and one for the
+  scorecard, are drawn by
   `docs/figures/make_figures.py` (standard library only) from numbers the
-  package documents state; a number changes there first. The engine's
+  package documents state; a number changes there first. The
+  banner under the title, `docs/figures/banner.jpg`, is a static image the
+  script does not draw. The engine's
   README moved to `docs/UPSTREAM_README.md` with its asset and changelog
   links repointed, and the two tests that pin a default and a threshold in
   its prose (`test_cli_config_precedence`, `test_deribit`) read it there.

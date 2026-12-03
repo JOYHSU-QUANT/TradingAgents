@@ -26,58 +26,27 @@ flowchart LR
 
 ## What the experiments found
 
-### Random search passed on pure noise
+| Check | Result | What changed |
+|---|---|---|
+| Random search on pure noise | A rule passed in 60% to 78% of markets with up to 30 tries. | A higher threshold and longer validation window reduced this to 0 of 40. |
+| Always betting on a rise | Passed in 7 of 10 easy synthetic markets. | Adding counter-drift brought it to 0 of 40 at each tested difficulty. Grid search still recovered the planted rule in 30 of 39 solvable easy markets. |
+| Forecasts versus a fixed answer | On 27 questions, the model scored +0.065 and its fixed average forecast scored +0.076 against historical frequencies. Its score for distinguishing rises from falls was -0.076. | The fixed average forecast is now the reference. The scorecard waits for five blocks of six questions before giving a verdict. |
+| Rule discovery without data access | Claude Sonnet 5.5 recovered 0 of 14 recoverable rules on the first benchmark version. | The December 2026 run compares query tools with no tools on version two. Results are pending. |
 
-With up to 30 tries, random search found a passing rule in 60% to 78% of the 40 pure-noise
-markets under the original threshold, depending on the validation window. Raising the threshold and extending the
-validation window brought that count to 0 of 40. The higher threshold is now the default.
+The December run uses a one-sided sign test and includes a fixed-summary condition if it
+fits the cost cap. The decision rules were
+[committed before the run](https://github.com/JOYHSU-QUANT/TradingAgents/commit/311d4a2f).
+
+<details>
+<summary>View the calibration and forecast charts</summary>
 
 <img src="docs/figures/threshold-calibration.svg" alt="Share of 40 pure-noise markets where a 30-try random search got a rule accepted, lower is better. 400 validation bars: 78% with the original threshold, 20% with the raised one. 1,000 bars: 60% original, 5% with only the base raised, 0 of 40 with the raised threshold, which was adopted." width="760">
 
-### Always betting on a rise could pass the benchmark
-
-The synthetic worlds plant an effect on one side of the market. In the first version that left
-the whole price series drifting that way, so a rule that always bets on a rise ("always long")
-collected the effect without reading the planted rule at all.
-
 <img src="docs/figures/shortcut-closed.svg" alt="Share of easy worlds where an always-long rule cleared the acceptance threshold: 7 of 10 in the first version of the worlds, 0 of 40 in the second." width="760">
-
-The agent found it in a follow-up analysis of that run, by scoring the naive rule on the worlds
-the model had just been run on. The fix I chose declares a counter-drift in each world's
-configuration, and the always-long rule was measured again in the second version's calibration: 0 of 40 at both difficulty levels the next run uses.
-A plain grid search recovers the planted rule in 30 of the 39 easy worlds where the planted rule
-itself passes, so the task is solvable.
-
-### A fixed forecast outscored the model
-
-The scorecard asks the model for the probabilities of a rise, a fall, or no move,
-then compares the forecast with later prices. It first graded forecasts against the
-frequencies of those outcomes in the training period. The model passed that test, but
-repeating its average forecast on every question scored higher. On questions where prices
-moved, the model's score for distinguishing rises from falls was below zero.
 
 <img src="docs/figures/replay-constant-control.svg" alt="Brier skill score against the training base rate over 27 probe questions: the model +0.065, which passed the criterion; a fixed answer equal to the model's average forecast +0.076; the model's skill at telling rises from falls −0.076." width="760">
 
-The scorecard now uses the model's average forecast as the reference. A positive Brier
-skill score means the model's forecasts have lower squared error than that fixed forecast.
-The scorecard waits for at least five blocks of six questions across pooled runs before
-giving a verdict.
-
-### The model found 0 of 14 rules without data access
-
-The model here is Claude Sonnet 5.5. It recovered 0 of the 14 planted rules that were
-recoverable, and its proposals climbed the validation score even in pure-noise worlds. That
-batch ran on the first version of the benchmark, so the next run repeats the condition on the
-second.
-
-The next question is whether letting the model query the training data before it proposes
-changes either number. That run has up to three model conditions (no tools, query tools, a fixed
-summary of the same data; the last runs only if its cost fits a cap) beside controls that use no
-model. The primary criterion is an exact one-sided sign test of query tools against no tools,
-and a table says what each outcome may and may not be read as. I fixed the rules, and they were
-[committed on 2026-11-26](https://github.com/JOYHSU-QUANT/TradingAgents/commit/311d4a2f),
-before the tool or summary condition had run anywhere, or any model on the second-version
-worlds. Results will be added here when the run is done, whichever way they come out.
+</details>
 
 ## How the evaluation works
 
@@ -97,22 +66,13 @@ flowchart LR
   Backtest --> Results["Count recovered rules and false positives"]
 ```
 
-- **Guarding against look-ahead.** A rule decides at the close of a price interval and trades
-  at the next open. Its inputs are computed only from data closed by then. The research prompt
-  contains no dates, so it never says which stretch of history is being fitted.
-- **A locked final period.** No rule is scored on the last stretch of history unless it cleared
-  the threshold, and then once per rule. The looks are counted.
-- **A price on trying many rules.** The acceptance threshold is `base + k·ln(n)` over every
-  distinct rule tried, calibrated on noise as shown above.
-- **Controls beside every model condition.** Random and grid search, a model-free condition that
-  picks by training score, the planted rule itself, and constant-answer baselines in the
-  scorecard.
-- **Decision rules written before the run**, with the commit date as the evidence.
-- **Declining to answer.** The scorecard does not judge below its minimum sample, and the
-  comparison across models reports each model's results without ranking them.
-- **Pinned conditions.** A run directory is named by the world and a hash of its configuration.
-  A model's answer is still one draw, and the documents say so.
-- **Recorded cost.** Model calls and tokens per condition are written beside the result.
+| Evaluation safeguard | How it works |
+|---|---|
+| Look-ahead | Rules use closed intervals and trade at the next open. Research prompts omit dates. |
+| Final test period | A rule that clears validation can be scored on the locked period once. |
+| Repeated attempts | The acceptance threshold rises as `base + k*ln(n)` over distinct rules tried. |
+| Controls | Compare against random search, grid search, training-score selection, planted rules, and fixed forecasts. |
+| Run records | Save the configuration hash, model calls, and token counts. Compare models without ranking them. |
 
 ## What is here
 
@@ -190,54 +150,14 @@ python docs/figures/make_figures.py
 Running the trader itself needs a model provider key and is described, in Chinese, in
 [`contrib/hyperliquid_perp/docs/SETUP.md`](contrib/hyperliquid_perp/docs/SETUP.md).
 
-## Engineering
+## Engineering and development
 
-- About 12,700 automated tests: 3,900 in the engine's suite and 8,800 across `contrib/`. Apart
-  from a few opt-in modules that need a real node or a provider key, they run offline against
-  fakes and recorded responses.
-- Thirteen checks on every pull request, eleven of them required to merge: the test suite on
-  Python 3.10 to 3.13, a run against the newest dependency versions, a clean-install smoke test,
-  `ruff`, `mypy`, six of the seven package suites (the trader's own, 4,000 tests, runs at
-  deploy), and a secret scan of every commit. Required jobs install from a committed constraints
-  file.
-- The trader runs as a service on a small cloud server. Every cycle stores the market context
-  and format instructions the agents were given, which is what makes replaying them possible.
-  Each fill, fee and funding payment is recorded exactly once, and a model answer that is
-  invalid or below the confidence floor becomes "keep the current position".
-- Nearly every change went through a pull request with a recorded review: about 270 merged pull
-  requests and 175 issues. Titles are in English, bodies mostly in Traditional Chinese.
-  [`CHANGELOG.md`](CHANGELOG.md) is in English and gives the numbers where a change measured
-  something.
-
-## How this was built
-
-I built this with [Claude Code](https://claude.com/claude-code), and the way of working is part
-of what the project is meant to show.
-
-I decide what gets built, what counts as evidence and where each trade-off lands. The agent
-writes the code and the tests. Rather than manually reviewing every diff, I rely on a structured
-verification process that each change now goes through:
-
-1. A pre-commit pass: a coverage audit against the diff, a code review, a simplification pass,
-   lint, types and the full test suite.
-2. A review loop on the pull request: independent reviewer agents with different briefs
-   (correctness, silent failures, removed behaviour, points that need my decision), run in
-   rounds until a round finds nothing important, then an exit check on the whole change. Five
-   rounds is the cap, and a loop that reaches it is reported as not converged.
-3. Anything that is a judgement call is put to me in one batch, and the answer is recorded.
-4. Required CI, then a merge.
-
-What I review is behaviour: what a change does, what was measured, and the decisions the loop
-puts to me. When I overrule the agent it is usually there, on which way a behaviour should go,
-not on how it is written.
-
-Most of the flaws described on this page were surfaced by this process, not by me: by controls
-scored beside the model, and by reviewer agents briefed to find what was wrong, not to agree.
-Where the agent or a control found something, this page says so. Pull request bodies record what
-the review rounds found.
-
-The process is not a substitute for a person reading the code, and it does not guarantee that
-the code is correct. It catches what its tests, controls and reviewers are able to see.
+| Area | Practice |
+|---|---|
+| Testing | About 12,700 automated tests, mostly offline. PR checks cover Python 3.10 to 3.13, clean installs, lint, types, package suites, and secret scanning. |
+| Deployment | A cloud service records market context, fills, fees, and funding. Invalid or low-confidence model responses keep the current position. |
+| AI-assisted development | The author sets requirements and decides what counts as evidence. Claude Code writes code and tests. Changes go through pre-commit checks, independent reviewer agents, and required CI. Review rounds are capped at five. |
+| Project history | PRs record review findings and decisions. The [changelog](CHANGELOG.md) records releases and measurements. |
 
 ## Relationship to upstream
 

@@ -66,18 +66,29 @@ flowchart LR
   DL -. "tests the search loop, offline" .-> AR
 ```
 
+The packages below cover research, evaluation, coordination, and monitoring.
+
 | Package | What it does |
 |---|---|
 | [`discovery`](contrib/discovery/README.md) | The benchmark. It builds synthetic markets with a planted rule and asks whether the rule search finds it, and whether it invents one in markets that are pure noise. |
 | [`replay`](contrib/replay/README.md) | The scorecard. It grades what the trader decided against later prices, and replays the stored market context to other models or prompt variants for paired comparison. |
 | [`autoresearch`](contrib/autoresearch/README.md) | The rule search. A model proposes trading rules in a closed rule language, a deterministic backtester scores them, a log records every try, and the acceptance threshold rises with the number of rules tried. |
-| [`hyperliquid_perp`](contrib/hyperliquid_perp/README.md) | The trader. It connects the agent graph to Hyperliquid perpetual futures. Every four hours the agents output a target position as JSON; a deterministic risk check can shrink or reject it, and an execution layer turns it into simulated orders. |
-| [`uniswap_v3`](contrib/uniswap_v3/README.md) | The Uniswap v3 spot engine. It runs the same strategy code in backtests and simulated trading. |
 | [`carry`](contrib/carry/README.md) | Coordinates hedged positions across the spot and perpetual futures engines. |
 | [`dashboard`](contrib/dashboard/README.md) | Shows status and alerts for the engines and carry coordinator. |
 
 The engines never import the packages that feed them. They exchange JSON files, command-line
 output and SQLite stores, and a test pins the package graph.
+
+### Hyperliquid
+
+[`hyperliquid_perp`](contrib/hyperliquid_perp/README.md) runs LLM-driven perpetual futures
+simulation. The agents propose a position every four hours, and the engine applies risk
+checks and simulates orders.
+
+### Uniswap v3
+
+[`uniswap_v3`](contrib/uniswap_v3/README.md) runs spot strategies against on-chain prices.
+Backtests and simulated trading use the same strategy code.
 
 ## What the experiments found
 

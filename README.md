@@ -33,21 +33,21 @@ The full diagram shows how research, trading, and monitoring connect. The rule s
 export a signal to the perpetual futures engine. That integration is off by default.
 
 ```mermaid
-flowchart LR
-  subgraph markets["Markets"]
-    HL["Hyperliquid<br/>live and history"]
-    CH["On-chain prices<br/>Uniswap v3"]
+flowchart TB
+  subgraph markets["External markets"]
+    HL(["Hyperliquid market data"])
+    CH(["Uniswap v3 on-chain prices"])
   end
   subgraph research["Research"]
     AR["autoresearch<br/>rule search, log of every try"]
     DL["discovery<br/>synthetic benchmark"]
   end
-  subgraph trading["Trading, simulated money"]
+  subgraph trading["Simulated trading"]
     PERP["hyperliquid_perp<br/>agents, risk check, orders"]
     UNI["uniswap_v3<br/>spot engine"]
     CARRY["carry<br/>coordinator"]
   end
-  subgraph after["Afterwards"]
+  subgraph after["Evaluation and monitoring"]
     REPLAY["replay<br/>scorecards"]
     DASH["dashboard<br/>status and alerts"]
   end
@@ -66,15 +66,17 @@ flowchart LR
   DL -. "tests the search loop, offline" .-> AR
 ```
 
-The packages below cover research, evaluation, coordination, and monitoring.
+Rounded nodes are external market data. Rectangular nodes match the package names below.
 
-| Package | What it does |
-|---|---|
-| [`discovery`](contrib/discovery/README.md) | The benchmark. It builds synthetic markets with a planted rule and asks whether the rule search finds it, and whether it invents one in markets that are pure noise. |
-| [`replay`](contrib/replay/README.md) | The scorecard. It grades what the trader decided against later prices, and replays the stored market context to other models or prompt variants for paired comparison. |
-| [`autoresearch`](contrib/autoresearch/README.md) | The rule search. A model proposes trading rules in a closed rule language, a deterministic backtester scores them, a log records every try, and the acceptance threshold rises with the number of rules tried. |
-| [`carry`](contrib/carry/README.md) | Coordinates hedged positions across the spot and perpetual futures engines. |
-| [`dashboard`](contrib/dashboard/README.md) | Shows status and alerts for the engines and carry coordinator. |
+| Diagram group | Package | What it does |
+|---|---|---|
+| Research | [`autoresearch`](contrib/autoresearch/README.md) | Proposes, backtests, and logs trading rules. |
+| Research | [`discovery`](contrib/discovery/README.md) | Tests whether rule search recovers planted rules or accepts pure noise. |
+| Simulated trading | [`hyperliquid_perp`](contrib/hyperliquid_perp/README.md) | Runs LLM-driven perpetual futures simulation. |
+| Simulated trading | [`uniswap_v3`](contrib/uniswap_v3/README.md) | Runs spot strategies in backtests and simulation. |
+| Simulated trading | [`carry`](contrib/carry/README.md) | Coordinates hedged positions across both engines. |
+| Evaluation and monitoring | [`replay`](contrib/replay/README.md) | Scores forecasts and replays saved market context for comparisons. |
+| Evaluation and monitoring | [`dashboard`](contrib/dashboard/README.md) | Shows status and alerts. |
 
 The engines never import the packages that feed them. They exchange JSON files, command-line
 output and SQLite stores, and a test pins the package graph.

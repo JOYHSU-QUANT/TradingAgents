@@ -85,12 +85,12 @@ coordinate a hedged position across both engines.
 
 ## What the experiments found
 
-| Check | Result | What changed |
-|---|---|---|
-| Random search on pure noise | A rule passed in 60% to 78% of markets with up to 30 tries. | A higher threshold and longer validation window reduced this to 0 of 40. |
-| Always betting on a rise | Passed in 7 of 10 easy synthetic markets. | Adding counter-drift brought it to 0 of 40 at each tested difficulty. Grid search still recovered the planted rule in 30 of 39 solvable easy markets. |
-| Forecasts versus a fixed answer | On 27 questions, the model scored +0.065 and its fixed average forecast scored +0.076 against historical frequencies. Its score for distinguishing rises from falls was -0.076. | The fixed average forecast is now the reference. The scorecard waits for five blocks of six questions before giving a verdict. |
-| Rule discovery without data access | Claude Sonnet 5.5 recovered 0 of 14 recoverable rules on the first benchmark version. | The December 2026 run tests tool access on version two. Results are pending. |
+| Check | Package | Result | What changed |
+|---|---|---|---|
+| Random search on pure noise | `discovery` | A rule passed in 60% to 78% of markets with up to 30 tries. | A higher threshold and longer validation window reduced this to 0 of 40. |
+| Always betting on a rise | `discovery` | Passed in 7 of 10 easy synthetic markets. | Adding counter-drift brought it to 0 of 40 at each tested difficulty. Grid search still recovered the planted rule in 30 of 39 solvable easy markets. |
+| Forecasts versus a fixed answer | `replay` | On 27 questions, the model scored +0.065 and its fixed average forecast scored +0.076 against historical frequencies. Its score for distinguishing rises from falls was -0.076. | The fixed average forecast is now the reference. The scorecard waits for five blocks of six questions before giving a verdict. |
+| Rule discovery without data access | `discovery` | Claude Sonnet 5.5 recovered 0 of 14 recoverable rules on the first benchmark version. | The December 2026 run tests tool access on version two. Results are pending. |
 
 <img src="docs/figures/threshold-calibration.svg" alt="Share of 40 pure-noise markets where a 30-try random search got a rule accepted, lower is better. 400 validation bars: 78% with the original threshold, 20% with the raised one. 1,000 bars: 60% original, 5% with only the base raised, 0 of 40 with the raised threshold, which was adopted." width="760">
 

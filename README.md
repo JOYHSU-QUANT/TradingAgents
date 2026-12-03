@@ -9,7 +9,7 @@ So far, the forecast evaluation has found no skill at distinguishing rises from 
 The rule search also accepted pure noise under its original settings. The experiments below
 show how those results were checked and what changed.
 
-## How a trading decision works
+## How a Hyperliquid trading decision works
 
 Every four hours, the agents propose a target position using Hyperliquid perpetual futures
 data. A risk check can reduce or reject the position before the execution layer places
@@ -72,7 +72,9 @@ flowchart LR
 | [`replay`](contrib/replay/README.md) | The scorecard. It grades what the trader decided against later prices, and replays the stored market context to other models or prompt variants for paired comparison. |
 | [`autoresearch`](contrib/autoresearch/README.md) | The rule search. A model proposes trading rules in a closed rule language, a deterministic backtester scores them, a log records every try, and the acceptance threshold rises with the number of rules tried. |
 | [`hyperliquid_perp`](contrib/hyperliquid_perp/README.md) | The trader. It connects the agent graph to Hyperliquid perpetual futures. Every four hours the agents output a target position as JSON; a deterministic risk check can shrink or reject it, and an execution layer turns it into simulated orders. |
-| [`uniswap_v3`](contrib/uniswap_v3/README.md), [`carry`](contrib/carry/README.md), [`dashboard`](contrib/dashboard/README.md) | A spot-market engine that runs the same strategy code in backtest and simulation, a coordinator for a hedged position across the two engines, and status pages with alerts. |
+| [`uniswap_v3`](contrib/uniswap_v3/README.md) | The Uniswap v3 spot engine. It runs the same strategy code in backtests and simulated trading. |
+| [`carry`](contrib/carry/README.md) | Coordinates hedged positions across the spot and perpetual futures engines. |
+| [`dashboard`](contrib/dashboard/README.md) | Shows status and alerts for the engines and carry coordinator. |
 
 The engines never import the packages that feed them. They exchange JSON files, command-line
 output and SQLite stores, and a test pins the package graph.

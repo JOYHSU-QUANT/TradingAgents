@@ -2,7 +2,8 @@
 
 This project uses LLM agents to trade live crypto markets with simulated money. It tests
 whether the agents can forecast price moves and whether the rules they propose hold up in
-backtests and controlled experiments.
+backtests and controlled experiments. The `autoresearch` package runs the rule search, and
+`discovery` tests that search against synthetic markets with known answers.
 
 So far, the forecast evaluation has found no skill at distinguishing rises from falls.
 The rule search also accepted pure noise under its original settings. The experiments below
@@ -80,14 +81,19 @@ worlds. Results will be added here when the run is done, whichever way they come
 
 ## How the evaluation works
 
-The rule-search benchmark measures both recovery of known rules and false positives in
-pure noise. Each model or baseline runs through the same backtester.
+`autoresearch` asks a model to propose trading rules in a restricted language, scores each
+rule with a deterministic backtester, and logs every attempt. As more rules are tried, the
+passing score rises to account for the extra chances of finding a good result by luck.
+
+`discovery` tests that search loop on synthetic markets. It measures how often the search
+recovers a planted rule and how often it accepts one in pure noise. Model proposals and
+baseline rules are scored by the same backtester.
 
 ```mermaid
 flowchart LR
-  Known["Synthetic markets with a known rule"] --> Search["Model and baseline searches"]
-  Noise["Pure-noise markets"] --> Search
-  Search --> Backtest["Score rules in the backtester"]
+  Known["discovery: markets with a known rule"] --> Search["Model and baseline searches"]
+  Noise["discovery: pure-noise markets"] --> Search
+  Search --> Backtest["autoresearch: score and log rules"]
   Backtest --> Results["Count recovered rules and false positives"]
 ```
 
@@ -113,7 +119,42 @@ flowchart LR
 The package documents linked below are written in Traditional Chinese. This page and its
 figures are the English summary.
 
-The [package data-flow diagram](docs/ARCHITECTURE.md) shows how the engines, research tools, and dashboard connect.
+The full diagram shows how research, trading, and monitoring connect. The rule search can
+export a signal to the perpetual futures engine. That integration is off by default.
+
+```mermaid
+flowchart LR
+  subgraph markets["Markets"]
+    HL["Hyperliquid<br/>live and history"]
+    CH["On-chain prices<br/>Uniswap v3"]
+  end
+  subgraph research["Research"]
+    AR["autoresearch<br/>rule search, log of every try"]
+    DL["discovery<br/>synthetic benchmark"]
+  end
+  subgraph trading["Trading, simulated money"]
+    PERP["hyperliquid_perp<br/>agents, risk check, orders"]
+    UNI["uniswap_v3<br/>spot engine"]
+    CARRY["carry<br/>coordinator"]
+  end
+  subgraph after["Afterwards"]
+    REPLAY["replay<br/>scorecards"]
+    DASH["dashboard<br/>status and alerts"]
+  end
+  HL --> PERP
+  HL --> AR
+  CH --> UNI
+  AR -. "signal files, off by default" .-> PERP
+  AR --> CARRY
+  CARRY -- "JSON file" --> PERP
+  CARRY -- "JSON file" --> UNI
+  PERP --> REPLAY
+  AR --> REPLAY
+  PERP --> DASH
+  UNI --> DASH
+  CARRY --> DASH
+  DL -. "tests the search loop, offline" .-> AR
+```
 
 | Package | What it does |
 |---|---|

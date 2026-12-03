@@ -85,22 +85,36 @@ coordinate a hedged position across both engines.
 
 ## What the experiments found
 
-| Check | Package | Result | What changed |
-|---|---|---|---|
-| Random search on pure noise | `discovery` | A rule passed in 60% to 78% of markets with up to 30 tries. | A higher threshold and longer validation window reduced this to 0 of 40. |
-| Always betting on a rise | `discovery` | Passed in 7 of 10 easy synthetic markets. | Adding counter-drift brought it to 0 of 40 at each tested difficulty. Grid search still recovered the planted rule in 30 of 39 solvable easy markets. |
-| Forecasts versus a fixed answer | `replay` | On 27 questions, the model scored +0.065 and its fixed average forecast scored +0.076 against historical frequencies. Its score for distinguishing rises from falls was -0.076. | The fixed average forecast is now the reference. The scorecard waits for five blocks of six questions before giving a verdict. |
-| Rule discovery without data access | `discovery` | Claude Sonnet 5.5 recovered 0 of 14 recoverable rules on the first benchmark version. | The December 2026 run tests tool access on version two. Results are pending. |
+**The rule search accepted noise** (`discovery`)
+
+A random search with up to 30 tries got a rule accepted in 60% to 78% of pure-noise markets.
+A higher threshold and a longer validation window together reduced this to 0 of 40.
 
 <img src="docs/figures/threshold-calibration.svg" alt="Share of 40 pure-noise markets where a 30-try random search got a rule accepted, lower is better. 400 validation bars: 78% with the original threshold, 20% with the raised one. 1,000 bars: 60% original, 5% with only the base raised, 0 of 40 with the raised threshold, which was adopted." width="760">
 
-<img src="docs/figures/shortcut-closed.svg" alt="Share of easy worlds where an always-long rule cleared the acceptance threshold: 7 of 10 in the first version of the worlds, 0 of 40 in the second." width="760">
+**The benchmark had a shortcut** (`discovery`)
+
+A rule that always bets on a rise passed in 7 of 10 easy synthetic markets. Adding
+counter-drift brought it to 0 of 40 at each tested difficulty. Grid search still recovered
+the planted rule in 30 of 39 solvable easy markets.
+
+**A passing forecast score showed no skill** (`replay`)
+
+On 27 questions, the model scored +0.065 against historical frequencies, but a fixed answer,
+its own average forecast, scored +0.076. Its score for distinguishing rises from falls was
+-0.076. The fixed average forecast is now the reference, and the scorecard waits for five
+blocks of six questions before giving a verdict.
 
 <img src="docs/figures/replay-constant-control.svg" alt="Brier skill score against the training base rate over 27 probe questions: the model +0.065, which passed the criterion; a fixed answer equal to the model's average forecast +0.076; the model's skill at telling rises from falls −0.076." width="760">
 
-The December run uses a one-sided sign test to compare MCP queries with no tools or
-summary. A fixed-summary comparison runs if it fits the cost cap. The decision rules were
+**The model recovered none of the planted rules** (`discovery`)
+
+Without data access, Claude Sonnet 5.5 recovered 0 of 14 recoverable rules on the first
+benchmark version. The December 2026 run tests tool access on version two. It uses a
+one-sided sign test to compare MCP queries with no tools or summary, and a fixed-summary
+comparison runs if it fits the cost cap. The decision rules were
 [committed before the run](https://github.com/JOYHSU-QUANT/TradingAgents/commit/311d4a2f).
+Results are pending.
 
 ## How the evaluation works
 

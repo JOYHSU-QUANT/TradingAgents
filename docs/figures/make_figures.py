@@ -145,25 +145,6 @@ FIGURES = (
         "pure-noise worlds at 400 validation bars and 60% at 1,000. With the raised "
         "threshold and 1,000 bars it promoted none of 40.",
     ),
-    # contrib/discovery/README.md: the Conditional-v2 paragraph (7 of 10 easy v1
-    # worlds, dev seeds 0-9, measured 2026-11-11) and the v2 calibration table
-    # (0 of 40 easy worlds, 2026-11-12).
-    Figure(
-        filename="shortcut-closed.svg",
-        title="The benchmark had a shortcut: always betting on a rise passed",
-        subtitle="Share of easy worlds where a rule that is always long cleared the "
-        "acceptance threshold. Lower is better.",
-        rows=(
-            Row("First version of the worlds", 70, "7 of 10"),
-            Row("Second version, drift cancelled", 0, "0 of 40"),
-        ),
-        scale=(0, 100),
-        note="Easy worlds: the planted effect is large enough that the planted rule itself "
-        "passes in 39 of 40. Source: contrib/discovery/README.md",
-        summary="In the first version of the synthetic worlds a rule that is always long "
-        "cleared the promotion threshold in 7 of 10 easy worlds. After the planted effect's "
-        "drift was cancelled it cleared it in 0 of 40.",
-    ),
     # contrib/replay/README.md, the paragraph on why the criterion changed: the
     # first acceptance run, runs 3/4/6, 27 questions, Brier skill score against
     # the training base rate.

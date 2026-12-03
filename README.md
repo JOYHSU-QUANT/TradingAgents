@@ -85,21 +85,24 @@ coordinate a hedged position across both engines.
 
 ## What the experiments found
 
-**Random search accepted rules in pure noise** (`discovery`). A higher threshold and longer
-validation window cut false positives from 60% to 78% to 0 of 40 markets.
+**Random search accepted rules in pure noise** (`discovery`). It got a rule accepted in 60%
+to 78% of noise-only markets. A higher threshold and a longer validation window cut that to
+0 of 40.
 
 <img src="docs/figures/threshold-calibration.svg" alt="Share of 40 pure-noise markets where a 30-try random search got a rule accepted, lower is better. 400 validation bars: 78% with the original threshold, 20% with the raised one. 1,000 bars: 60% original, 5% with only the base raised, 0 of 40 with the raised threshold, which was adopted." width="760">
 
 **Always betting on a rise could pass the benchmark** (`discovery`). It passed in 7 of 10
-easy markets before the fix and 0 of 40 afterward.
+easy markets, and in 0 of 40 after counter-drift was added.
 
-**A fixed forecast outscored the model** (`replay`). The model's own average forecast scored
-+0.076 versus +0.065 when repeated on every question. It is now the baseline.
+**A fixed forecast outscored the model** (`replay`). Repeating the model's own average
+forecast on every question scored +0.076; the model scored +0.065. Where the price moved,
+its score for telling rises from falls was -0.076. The average forecast is now the baseline.
 
 <img src="docs/figures/replay-constant-control.svg" alt="Brier skill score against the training base rate over 27 probe questions: the model +0.065, which passed the criterion; a fixed answer equal to the model's average forecast +0.076; the model's skill at telling rises from falls −0.076." width="760">
 
-**The model recovered no rules without data access** (`discovery`). It found 0 of 14
-recoverable rules. The December 2026 run tests whether MCP queries help.
+**The model recovered no rules without data access** (`discovery`). Claude Sonnet 5.5 found
+0 of 14 recoverable rules on the first benchmark version. The December 2026 run tests
+whether MCP queries help on the second.
 [Decision rules were committed before the run](https://github.com/JOYHSU-QUANT/TradingAgents/commit/311d4a2f).
 Results are pending.
 

@@ -24,56 +24,6 @@ flowchart LR
   Context --> Replay["Forecast evaluation"]
 ```
 
-## What the experiments found
-
-| Check | Result | What changed |
-|---|---|---|
-| Random search on pure noise | A rule passed in 60% to 78% of markets with up to 30 tries. | A higher threshold and longer validation window reduced this to 0 of 40. |
-| Always betting on a rise | Passed in 7 of 10 easy synthetic markets. | Adding counter-drift brought it to 0 of 40 at each tested difficulty. Grid search still recovered the planted rule in 30 of 39 solvable easy markets. |
-| Forecasts versus a fixed answer | On 27 questions, the model scored +0.065 and its fixed average forecast scored +0.076 against historical frequencies. Its score for distinguishing rises from falls was -0.076. | The fixed average forecast is now the reference. The scorecard waits for five blocks of six questions before giving a verdict. |
-| Rule discovery without data access | Claude Sonnet 5.5 recovered 0 of 14 recoverable rules on the first benchmark version. | The December 2026 run compares query tools with no tools on version two. Results are pending. |
-
-The December run uses a one-sided sign test and includes a fixed-summary condition if it
-fits the cost cap. The decision rules were
-[committed before the run](https://github.com/JOYHSU-QUANT/TradingAgents/commit/311d4a2f).
-
-<details>
-<summary>View the calibration and forecast charts</summary>
-
-<img src="docs/figures/threshold-calibration.svg" alt="Share of 40 pure-noise markets where a 30-try random search got a rule accepted, lower is better. 400 validation bars: 78% with the original threshold, 20% with the raised one. 1,000 bars: 60% original, 5% with only the base raised, 0 of 40 with the raised threshold, which was adopted." width="760">
-
-<img src="docs/figures/shortcut-closed.svg" alt="Share of easy worlds where an always-long rule cleared the acceptance threshold: 7 of 10 in the first version of the worlds, 0 of 40 in the second." width="760">
-
-<img src="docs/figures/replay-constant-control.svg" alt="Brier skill score against the training base rate over 27 probe questions: the model +0.065, which passed the criterion; a fixed answer equal to the model's average forecast +0.076; the model's skill at telling rises from falls −0.076." width="760">
-
-</details>
-
-## How the evaluation works
-
-`autoresearch` asks a model to propose trading rules in a restricted language, scores each
-rule with a deterministic backtester, and logs every attempt. As more rules are tried, the
-passing score rises to account for the extra chances of finding a good result by luck.
-
-`discovery` tests that search loop on synthetic markets. It measures how often the search
-recovers a planted rule and how often it accepts one in pure noise. Model proposals and
-baseline rules are scored by the same backtester.
-
-```mermaid
-flowchart LR
-  Known["discovery: markets with a known rule"] --> Search["Model and baseline searches"]
-  Noise["discovery: pure-noise markets"] --> Search
-  Search --> Backtest["autoresearch: score and log rules"]
-  Backtest --> Results["Count recovered rules and false positives"]
-```
-
-| Evaluation safeguard | How it works |
-|---|---|
-| Look-ahead | Rules use closed intervals and trade at the next open. Research prompts omit dates. |
-| Final test period | A rule that clears validation can be scored on the locked period once. |
-| Repeated attempts | The acceptance threshold rises as `base + k*ln(n)` over distinct rules tried. |
-| Controls | Compare against random search, grid search, training-score selection, planted rules, and fixed forecasts. |
-| Run records | Save the configuration hash, model calls, and token counts. Compare models without ranking them. |
-
 ## What is here
 
 The package documents linked below are written in Traditional Chinese. This page and its
@@ -126,6 +76,56 @@ flowchart LR
 
 The engines never import the packages that feed them. They exchange JSON files, command-line
 output and SQLite stores, and a test pins the package graph.
+
+## What the experiments found
+
+| Check | Result | What changed |
+|---|---|---|
+| Random search on pure noise | A rule passed in 60% to 78% of markets with up to 30 tries. | A higher threshold and longer validation window reduced this to 0 of 40. |
+| Always betting on a rise | Passed in 7 of 10 easy synthetic markets. | Adding counter-drift brought it to 0 of 40 at each tested difficulty. Grid search still recovered the planted rule in 30 of 39 solvable easy markets. |
+| Forecasts versus a fixed answer | On 27 questions, the model scored +0.065 and its fixed average forecast scored +0.076 against historical frequencies. Its score for distinguishing rises from falls was -0.076. | The fixed average forecast is now the reference. The scorecard waits for five blocks of six questions before giving a verdict. |
+| Rule discovery without data access | Claude Sonnet 5.5 recovered 0 of 14 recoverable rules on the first benchmark version. | The December 2026 run compares query tools with no tools on version two. Results are pending. |
+
+The December run uses a one-sided sign test and includes a fixed-summary condition if it
+fits the cost cap. The decision rules were
+[committed before the run](https://github.com/JOYHSU-QUANT/TradingAgents/commit/311d4a2f).
+
+<details>
+<summary>View the calibration and forecast charts</summary>
+
+<img src="docs/figures/threshold-calibration.svg" alt="Share of 40 pure-noise markets where a 30-try random search got a rule accepted, lower is better. 400 validation bars: 78% with the original threshold, 20% with the raised one. 1,000 bars: 60% original, 5% with only the base raised, 0 of 40 with the raised threshold, which was adopted." width="760">
+
+<img src="docs/figures/shortcut-closed.svg" alt="Share of easy worlds where an always-long rule cleared the acceptance threshold: 7 of 10 in the first version of the worlds, 0 of 40 in the second." width="760">
+
+<img src="docs/figures/replay-constant-control.svg" alt="Brier skill score against the training base rate over 27 probe questions: the model +0.065, which passed the criterion; a fixed answer equal to the model's average forecast +0.076; the model's skill at telling rises from falls −0.076." width="760">
+
+</details>
+
+## How the evaluation works
+
+`autoresearch` asks a model to propose trading rules in a restricted language, scores each
+rule with a deterministic backtester, and logs every attempt. As more rules are tried, the
+passing score rises to account for the extra chances of finding a good result by luck.
+
+`discovery` tests that search loop on synthetic markets. It measures how often the search
+recovers a planted rule and how often it accepts one in pure noise. Model proposals and
+baseline rules are scored by the same backtester.
+
+```mermaid
+flowchart LR
+  Known["discovery: markets with a known rule"] --> Search["Model and baseline searches"]
+  Noise["discovery: pure-noise markets"] --> Search
+  Search --> Backtest["autoresearch: score and log rules"]
+  Backtest --> Results["Count recovered rules and false positives"]
+```
+
+| Evaluation safeguard | How it works |
+|---|---|
+| Look-ahead | Rules use closed intervals and trade at the next open. Research prompts omit dates. |
+| Final test period | A rule that clears validation can be scored on the locked period once. |
+| Repeated attempts | The acceptance threshold rises as `base + k*ln(n)` over distinct rules tried. |
+| Controls | Compare against random search, grid search, training-score selection, planted rules, and fixed forecasts. |
+| Run records | Save the configuration hash, model calls, and token counts. Compare models without ranking them. |
 
 ## Try it
 

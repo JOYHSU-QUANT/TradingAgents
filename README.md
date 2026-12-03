@@ -1,49 +1,39 @@
-# An LLM trading agent, and the tools that check whether it is any good
+# TradingAgents: simulated crypto trading and evaluation
 
-This repository runs a multi-agent LLM trader against live crypto markets with simulated money,
-and spends most of its code on a harder question: **how would you know if it worked?**
+This project uses LLM agents to trade live crypto markets with simulated money. It tests
+whether the agents can forecast price moves and whether the rules they propose hold up in
+backtests and controlled experiments.
 
-It is built on [TradingAgents](https://github.com/TauricResearch/TradingAgents) by Tauric
-Research: forked in June 2026 and last synced with upstream in September 2026. The multi-agent
-design and the engine in [`tradingagents/`](tradingagents/) are theirs. Everything under
-[`contrib/`](contrib/) was added here, about 120,000 lines of Python and slightly more than that
-in tests, written largely by an AI coding agent under my direction
-([how](#how-this-was-built)).
+So far, the forecast evaluation has found no skill at distinguishing rises from falls.
+The rule search also accepted pure noise under its original settings. The experiments below
+show how those results were checked and what changed.
 
-**Four times a result looked good and was not. Catching that is the main work here.**
+## How a trading decision works
 
-- **The rule search accepted noise.** A model proposes trading rules and a backtester scores
-  them. Under the original acceptance threshold, a random search got a rule accepted in 60–78%
-  of synthetic markets that had no pattern in them. With a raised threshold and a longer
-  validation window: 0 of 40.
-- **My own benchmark had a shortcut.** It hides a known rule in synthetic data and asks whether
-  the search finds it. In its first version, a rule that always bets on a rise passed in 7 of 10
-  easy worlds without reading anything.
-- **A scorecard passed and should not have.** A constant answer outscored the model's
-  forecasts. The criterion was rewritten.
-- **The model found none of the hidden rules:** 0 of 14 where finding one was possible, when it
-  proposed rules without being able to look at the data first. Whether giving it query tools
-  changes that is what the December 2026 run tests. Its decision rules are committed before it
-  starts.
+Every four hours, the agents propose a target position using Hyperliquid perpetual futures
+data. A risk check can reduce or reject the position before the execution layer places
+simulated orders. The service saves the market context so the forecast can be evaluated later.
 
-So is the trader any good? Not shown. The first reading of its forecasts found no skill at
-telling rises from falls, and the scorecard now gives no verdict until the pooled runs make at
-least five blocks of six questions.
+```mermaid
+flowchart LR
+  Market["Hyperliquid market data"] --> Agents["Agents propose a target position"]
+  Agents --> Risk["Risk check"]
+  Risk --> Orders["Simulated orders"]
+  Agents --> Context["Saved market context"]
+  Context --> Replay["Forecast evaluation"]
+```
 
-## What was found
+## What the experiments found
 
-### A search that finds rules in noise
+### Random search passed on pure noise
 
-Before trusting any rule the search accepted, the first question was how often it accepts one
-when there is nothing to find. On 40 synthetic markets of pure noise, a random search with a budget of 30
-tries got a rule accepted 60–78% of the time under the threshold the loop shipped with.
+With up to 30 tries, random search found a passing rule in 60% to 78% of the 40 pure-noise
+markets under the original threshold, depending on the validation window. Raising the threshold and extending the
+validation window brought that count to 0 of 40. The higher threshold is now the default.
 
 <img src="docs/figures/threshold-calibration.svg" alt="Share of 40 pure-noise markets where a 30-try random search got a rule accepted, lower is better. 400 validation bars: 78% with the original threshold, 20% with the raised one. 1,000 bars: 60% original, 5% with only the base raised, 0 of 40 with the raised threshold, which was adopted." width="760">
 
-Raising the threshold alone still left 20%. It took the raised threshold and a longer
-validation window together to reach zero. I made the raised threshold the loop's default.
-
-### A benchmark that could be passed without solving it
+### Always betting on a rise could pass the benchmark
 
 The synthetic worlds plant an effect on one side of the market. In the first version that left
 the whole price series drifting that way, so a rule that always bets on a rise ("always long")
@@ -57,25 +47,22 @@ configuration, and the always-long rule was measured again in the second version
 A plain grid search recovers the planted rule in 30 of the 39 easy worlds where the planted rule
 itself passes, so the task is solvable.
 
-### A passing score that meant nothing
+### A fixed forecast outscored the model
 
-The scorecard replays the market context the trader was given, asks the model for the
-probabilities of a rise, a fall or no move, and grades the answers against what happened. Scores are
-Brier skill scores: improvement in squared error over a reference forecast, where zero means no
-better than the reference. The first acceptance run passed the criterion I had signed off on
-beforehand.
+The scorecard asks the model for the probabilities of a rise, a fall, or no move,
+then compares the forecast with later prices. It first graded forecasts against the
+frequencies of those outcomes in the training period. The model passed that test, but
+repeating its average forecast on every question scored higher. On questions where prices
+moved, the model's score for distinguishing rises from falls was below zero.
 
 <img src="docs/figures/replay-constant-control.svg" alt="Brier skill score against the training base rate over 27 probe questions: the model +0.065, which passed the criterion; a fixed answer equal to the model's average forecast +0.076; the model's skill at telling rises from falls −0.076." width="760">
 
-A control exposed it: a fixed answer, the model's own average forecast repeated for every
-question, scored higher.
-On the questions where the price actually moved, the model's skill at telling a rise from a
-fall was below zero. The reference had been the base rate, how often each outcome occurred in
-the training period, and against a base rate a constant that merely sits closer to the truth earns
-points just as an informative forecast does. The criterion now uses the model's own average
-forecast as the reference, so repeating the usual answer scores exactly zero.
+The scorecard now uses the model's average forecast as the reference. A positive Brier
+skill score means the model's forecasts have lower squared error than that fixed forecast.
+The scorecard waits for at least five blocks of six questions across pooled runs before
+giving a verdict.
 
-### What the model does when it cannot look first
+### The model found 0 of 14 rules without data access
 
 The model here is Claude Sonnet 5.5. It recovered 0 of the 14 planted rules that were
 recoverable, and its proposals climbed the validation score even in pure-noise worlds. That
@@ -91,7 +78,18 @@ and a table says what each outcome may and may not be read as. I fixed the rules
 before the tool or summary condition had run anywhere, or any model on the second-version
 worlds. Results will be added here when the run is done, whichever way they come out.
 
-## How the evaluation is built
+## How the evaluation works
+
+The rule-search benchmark measures both recovery of known rules and false positives in
+pure noise. Each model or baseline runs through the same backtester.
+
+```mermaid
+flowchart LR
+  Known["Synthetic markets with a known rule"] --> Search["Model and baseline searches"]
+  Noise["Pure-noise markets"] --> Search
+  Search --> Backtest["Score rules in the backtester"]
+  Backtest --> Results["Count recovered rules and false positives"]
+```
 
 - **Guarding against look-ahead.** A rule decides at the close of a price interval and trades
   at the next open. Its inputs are computed only from data closed by then. The research prompt
@@ -115,39 +113,7 @@ worlds. Results will be added here when the run is done, whichever way they come
 The package documents linked below are written in Traditional Chinese. This page and its
 figures are the English summary.
 
-```mermaid
-flowchart LR
-  subgraph markets["Markets"]
-    HL["Hyperliquid<br/>live and history"]
-    CH["On-chain prices<br/>Uniswap v3"]
-  end
-  subgraph research["Research"]
-    AR["autoresearch<br/>rule search, log of every try"]
-    DL["discovery<br/>synthetic benchmark"]
-  end
-  subgraph trading["Trading, simulated money"]
-    PERP["hyperliquid_perp<br/>agents, risk check, orders"]
-    UNI["uniswap_v3<br/>spot engine"]
-    CARRY["carry<br/>coordinator"]
-  end
-  subgraph after["Afterwards"]
-    REPLAY["replay<br/>scorecards"]
-    DASH["dashboard<br/>status and alerts"]
-  end
-  HL --> PERP
-  HL --> AR
-  CH --> UNI
-  AR -. "signal files, off by default" .-> PERP
-  AR --> CARRY
-  CARRY -- "JSON file" --> PERP
-  CARRY -- "JSON file" --> UNI
-  PERP --> REPLAY
-  AR --> REPLAY
-  PERP --> DASH
-  UNI --> DASH
-  CARRY --> DASH
-  DL -. "tests the search loop, offline" .-> AR
-```
+The [package data-flow diagram](docs/ARCHITECTURE.md) shows how the engines, research tools, and dashboard connect.
 
 | Package | What it does |
 |---|---|
@@ -159,6 +125,29 @@ flowchart LR
 
 The engines never import the packages that feed them. They exchange JSON files, command-line
 output and SQLite stores, and a test pins the package graph.
+
+## Try it
+
+After the install, nothing below needs an API key or a network connection.
+
+```bash
+pip install -e ".[dev]"
+
+# The rule language the rule search is allowed to use
+python -m contrib.autoresearch vocab
+
+# The scorecard's tests (about 780, a little over a minute)
+python -m pytest contrib/replay/tests -q
+
+# The coordinator, the dashboard and the shared core (about 610 run and 15 skip, under half a minute)
+python -m pytest contrib/carry contrib/dashboard contrib/core -q
+
+# Redraw the figures on this page from the numbers in the package documents
+python docs/figures/make_figures.py
+```
+
+Running the trader itself needs a model provider key and is described, in Chinese, in
+[`contrib/hyperliquid_perp/docs/SETUP.md`](contrib/hyperliquid_perp/docs/SETUP.md).
 
 ## Engineering
 
@@ -209,30 +198,12 @@ the review rounds found.
 The process is not a substitute for a person reading the code, and it does not guarantee that
 the code is correct. It catches what its tests, controls and reviewers are able to see.
 
-## Try it
-
-After the install, nothing below needs an API key or a network connection.
-
-```bash
-pip install -e ".[dev]"
-
-# The rule language the rule search is allowed to use
-python -m contrib.autoresearch vocab
-
-# The scorecard's tests (about 780, a little over a minute)
-python -m pytest contrib/replay/tests -q
-
-# The coordinator, the dashboard and the shared core (about 610 run and 15 skip, under half a minute)
-python -m pytest contrib/carry contrib/dashboard contrib/core -q
-
-# Redraw the figures on this page from the numbers in the package documents
-python docs/figures/make_figures.py
-```
-
-Running the trader itself needs a model provider key and is described, in Chinese, in
-[`contrib/hyperliquid_perp/docs/SETUP.md`](contrib/hyperliquid_perp/docs/SETUP.md).
-
 ## Relationship to upstream
+
+This repository forked Tauric Research's Python TradingAgents in June 2026 and last synced
+in September 2026. The local additions under `contrib/` span about 120,000 lines of Python
+and slightly more in tests. An AI coding agent wrote most of that code under the author's
+direction.
 
 - The multi-agent engine is [TradingAgents](https://github.com/TauricResearch/TradingAgents)
   (Xiao, Sun, Luo and Wang, [arXiv:2412.20138](https://arxiv.org/abs/2412.20138)), Apache-2.0.

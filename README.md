@@ -105,8 +105,8 @@ its score for telling rises from falls was -0.076. The average forecast is now t
 <img src="docs/figures/replay-constant-control.svg" alt="Brier skill score against the training base rate over 27 probe questions: the model +0.065, which passed the criterion; a fixed answer equal to the model's average forecast +0.076; the model's skill at telling rises from falls −0.076." width="760">
 
 **The model recovered no rules without data access** (`discovery`). Claude Sonnet 5.5 found
-0 of 14 recoverable rules on the first benchmark version. A run on the second version, in
-which the model can query the training data through MCP, was planned for December 2026, and
+0 of 14 recoverable rules on the first benchmark version. A run planned for December 2026
+would have let the model query the training data through MCP on the second version, and
 [its decision rules were committed in advance](https://github.com/JOYHSU-QUANT/TradingAgents/commit/311d4a2f).
 That run was not carried out, so whether data access helps is untested.
 

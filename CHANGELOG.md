@@ -573,13 +573,17 @@ Breaking changes within the 0.x line are called out explicitly.
 
 ### Changed
 
-- **Docs: the December 2026 Discovery Lab batch and the multi-model
-  comparison were not run.** The project was wrapped up in December 2026.
-  `README.md` now carries a status line and says that whether MCP queries
-  help was not tested; the status section of `contrib/discovery/README.md`
-  (「現況」) says the same and records the one pilot of the tool arm
-  (2026-12-03, a separate pilot world, usage and cost only, not scored).
-  The two rule sections, written in November 2026 before any run, are
+- **The December 2026 Discovery Lab batch and the multi-model comparison
+  were not run.** The project was wrapped up in December 2026, and the
+  documents now say so. `README.md` carries a status line, puts the
+  Hyperliquid service in the past tense, drops "So far" from its opening,
+  and says the run that would have tested MCP queries was not carried
+  out. `contrib/README.md` opens with a status line. In
+  `contrib/discovery/README.md` the status section (「現況」) says neither
+  batch was run and records the one pilot of the tool arm (2026-12-03, a
+  separate pilot world, usage and cost only, not scored); the tool-arm
+  (T3) and summary-arm (T6) sections say what was left unsettled. The two
+  rule sections, written in November 2026 before either batch ran, are
   unchanged.
 
 - **The front page is this repository's own.** `README.md` used to be the

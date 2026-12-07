@@ -579,13 +579,16 @@ Breaking changes within the 0.x line are called out explicitly.
   Hyperliquid service in the past tense, drops "So far" from its
   opening, and says the run that would have tested MCP queries was not
   carried out. `contrib/README.md` opens with a status line, and its
-  discovery row says the same in one clause. In
-  `contrib/discovery/README.md` the status section (「現況」) says neither
-  batch was run and records the one pilot of the tool arm (2026-12-03, a
-  separate pilot world, usage and cost only, not scored); the tool-arm
-  (T3) and summary-arm (T6) sections record the pilot and what was left
-  unsettled. The two rule sections, written in November 2026 ahead of
-  those batches, are unchanged.
+  discovery row says neither batch was run and notes the one unscored
+  pilot. In `contrib/discovery/README.md` the status section (「現況」)
+  says neither batch was run and records the one pilot of the tool arm
+  (2026-12-03, a separate pilot world, usage and cost only, not scored);
+  the tool-arm (T3) and summary-arm (T6) sections record the pilot and
+  what was left unsettled. The two rule sections, written in November
+  2026 ahead of those batches, are unchanged. Earlier entries under this
+  heading that speak of the December batch, its pilot, or the multi-model
+  comparison as still ahead were written before the wrap-up and are left
+  as written.
 
 - **The front page is this repository's own.** `README.md` used to be the
   upstream engine's README with sections added to it, so a visitor read

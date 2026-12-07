@@ -573,6 +573,15 @@ Breaking changes within the 0.x line are called out explicitly.
 
 ### Changed
 
+- **Docs: the December 2026 Discovery Lab batch and the multi-model
+  comparison were not run.** The project was wrapped up in December 2026.
+  `README.md` now carries a status line and says that whether MCP queries
+  help was not tested; the status section of `contrib/discovery/README.md`
+  (「現況」) says the same and records the one pilot of the tool arm
+  (2026-12-03, a separate pilot world, usage and cost only, not scored).
+  The two rule sections, written in November 2026 before any run, are
+  unchanged.
+
 - **The front page is this repository's own.** `README.md` used to be the
   upstream engine's README with sections added to it, so a visitor read
   about Tauric Research's framework and nothing of what was built on it.

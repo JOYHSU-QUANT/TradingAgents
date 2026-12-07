@@ -7,6 +7,9 @@ whether models can forecast price moves and discover trading rules. So far, the 
 evaluation has found no skill at distinguishing rises from falls, and the original rule
 search accepted rules in pure noise.
 
+**Status:** wrapped up in December 2026. The paper traders ran on a server, the first
+from July 2026, and all were stopped in December 2026. No further runs are planned.
+
 ## How a Hyperliquid trading decision works
 
 ```mermaid
@@ -66,7 +69,7 @@ flowchart TB
 
 ### Hyperliquid
 
-The cloud service runs every four hours and records market context, fills, fees, and funding.
+The cloud service ran every four hours and recorded market context, fills, fees, and funding.
 Invalid or low-confidence responses keep the current position.
 
 ### Uniswap v3
@@ -101,10 +104,12 @@ its score for telling rises from falls was -0.076. The average forecast is now t
 <img src="docs/figures/replay-constant-control.svg" alt="Brier skill score against the training base rate over 27 probe questions: the model +0.065, which passed the criterion; a fixed answer equal to the model's average forecast +0.076; the model's skill at telling rises from falls −0.076." width="760">
 
 **The model recovered no rules without data access** (`discovery`). Claude Sonnet 5.5 found
-0 of 14 recoverable rules on the first benchmark version. The December 2026 run tests
-whether MCP queries help on the second.
-[Decision rules were committed before the run](https://github.com/JOYHSU-QUANT/TradingAgents/commit/311d4a2f).
-Results are pending.
+0 of 14 recoverable rules on the first benchmark version. Whether MCP queries help on the
+second was not tested:
+[the decision rules for that run were committed](https://github.com/JOYHSU-QUANT/TradingAgents/commit/311d4a2f),
+but the project was wrapped up in December 2026 before the run started. The benchmark, the
+MCP server and the rules remain in the repository; the run could still be carried out after
+the preparation steps listed in the [discovery README](contrib/discovery/README.md).
 
 ## How the evaluation works
 
